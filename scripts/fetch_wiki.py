@@ -4,6 +4,7 @@ python -I scripts/fetch_wiki.py raw            game logs: whole articles from 20
 python -I scripts/fetch_wiki.py raw coaches    head coaches: the lead section (with the infobox) of every
                                                team-season article in seasons.json, into raw/wiki_lead.json
 python -I scripts/fetch_wiki.py raw drafts     every BAA (1947-49) and NBA (1950 on) draft article, into raw/wiki_drafts.json
+python -I scripts/fetch_wiki.py raw awards     the season-award articles (MVP, Finals MVP, ROY...), into raw/wiki_awards.json
 python -I scripts/fetch_wiki.py raw coachpages articles of coaches who shared a season (their season-by-season
                                                coaching records), into raw/wiki_coaches.json; run build.py first
 
@@ -140,6 +141,21 @@ def drafts(raw):
     fetch_titles(want, os.path.join(raw, 'wiki_drafts.json'))
 
 
+AWARD_PAGES = [
+    'NBA Most Valuable Player Award', 'Bill Russell NBA Finals Most Valuable Player Award', 'NBA Rookie of the Year Award',
+    'NBA Defensive Player of the Year Award', 'NBA Sixth Man of the Year Award', 'NBA Most Improved Player Award',
+    'NBA Clutch Player of the Year Award', 'NBA Coach of the Year Award', 'NBA Executive of the Year Award',
+    'Larry Bird Trophy', 'Magic Johnson Trophy', 'NBA Cup Most Valuable Player',
+    'Twyman–Stokes Teammate of the Year Award', 'J. Walter Kennedy Citizenship Award',
+    'ABA Most Valuable Player Award', 'ABA Rookie of the Year Award', 'ABA Playoffs Most Valuable Player Award',
+    'ABA Coach of the Year Award', 'NBA All-Star Game Kobe Bryant Most Valuable Player Award',
+]
+
+
+def awards(raw):
+    fetch_titles(AWARD_PAGES, os.path.join(raw, 'wiki_awards.json'))
+
+
 def main(raw):
     out = os.path.join(raw, 'wiki')
     os.makedirs(out, exist_ok=True)
@@ -170,4 +186,4 @@ def main(raw):
 
 
 if __name__ == '__main__':
-    {'coaches': coaches, 'coachpages': coachpages, 'drafts': drafts}.get((sys.argv[2:] or [''])[0], main)(sys.argv[1])
+    {'coaches': coaches, 'coachpages': coachpages, 'drafts': drafts, 'awards': awards}.get((sys.argv[2:] or [''])[0], main)(sys.argv[1])

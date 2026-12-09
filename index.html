@@ -96,13 +96,13 @@ footer{color:var(--mute);font-size:13px}
 @media(max-width:760px){.pick,.teams,.grid2{grid-template-columns:minmax(0,1fr)}.vs{padding:0;text-align:center}.tm.b{grid-template-columns:minmax(0,1fr) auto;text-align:left}.tm.b .sc{order:0}.facts,.facts.six{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.efig{height:320px}}
 </style>
 <script>/* bump DATA_V whenever a .json data file changes, so browsers fetch the new copy */
-const DATA_V='20261209d';</script>
+const DATA_V='20261209e';</script>
 </head>
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap">
 <h1 id="h1">Any team, any season, one court</h1>
 <p class="lede" id="lede"></p>
-<nav class="tabs" aria-label="Views"><a href="#sim">Head to head</a><a href="#elo">Elo by team</a><a href="#team">Team history</a><a href="#season">Season</a><a href="#playoffs">Playoffs &amp; Finals</a><a href="#coaches">Coaches</a><a href="#rivals">Rivalries</a><a href="#rankings">Rankings</a><a href="#draft">Draft</a><a href="#upsets">Upsets</a></nav>
+<nav class="tabs" aria-label="Views"><a href="#sim">Head to head</a><a href="#elo">Elo by team</a><a href="#team">Team history</a><a href="#season">Season</a><a href="#playoffs">Playoffs &amp; Finals</a><a href="#coaches">Coaches</a><a href="#rivals">Rivalries</a><a href="#rankings">Rankings</a><a href="#draft">Draft</a><a href="#awards">Awards</a><a href="#upsets">Upsets</a></nav>
 </div></header>
 
 <main class="band" style="padding-top:0" id="vSim"><div class="wrap">
@@ -235,6 +235,21 @@ const DATA_V='20261209d';</script>
 <div class="card" style="margin-top:20px"><h2>Drafting by franchise</h2><p class="note" style="margin:0 0 8px" id="dFNote"></p><div class="scroll"><table class="click" id="dFr"></table></div></div>
 </div></main>
 
+<main class="band" style="padding-top:0" id="vAw" hidden><div class="wrap">
+<div class="ectl">
+  <div class="grow"><label for="aAw">Award</label><select id="aAw"></select></div>
+  <div class="grow"><label for="aTeam">Team</label><select id="aTeam"><option value="">Any team</option></select></div>
+  <div class="grow"><label for="aQ">Find a name</label><input id="aQ" type="search" placeholder="Player, coach or executive" style="font:inherit;font-size:16px;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;width:100%"></div>
+</div>
+<div class="presets" id="aPresets"></div>
+<section class="board" style="margin-top:16px"><div class="thead" id="aHead"></div><div class="facts six" id="aFacts"></div></section>
+<div class="card" style="margin-top:16px"><h2 id="aTitle">Winners</h2><p class="note" style="margin:0 0 8px" id="aNote"></p><div class="scroll"><table class="click" id="aTbl"></table></div></div>
+<div class="grid2">
+  <div class="card"><h2>Awards by franchise</h2><p class="note" style="margin:0 0 8px">Every name each franchise has had. Tap a franchise for its winners.</p><div class="scroll"><table class="click" id="aFr"></table></div></div>
+  <div class="card"><h2>Most honoured</h2><p class="note" style="margin:0 0 8px" id="aPNote"></p><div class="scroll"><table class="click" id="aPpl"></table></div></div>
+</div>
+</div></main>
+
 <main class="band" style="padding-top:0" id="vUp" hidden><div class="wrap">
 <div class="ectl">
   <div class="grow"><label for="uTeam">Team</label><select id="uTeam"><option value="">Any team</option></select></div>
@@ -247,7 +262,7 @@ const DATA_V='20261209d';</script>
 </div></main>
 
 <footer class="band"><div class="wrap">
-<p>Game results: 1946–47 to 2022–23 from FiveThirtyEight's <a href="https://github.com/fivethirtyeight/data/tree/master/nba-elo">NBA Elo data</a> (CC BY 4.0); 2023–24 on from the game logs in Wikipedia's team-season articles (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). Team names and head coaches by season from Wikipedia. Draft picks from Wikipedia's yearly BAA and NBA draft articles. Fan rivalry points from <a href="https://knowrivalry.com/league/nba/">KnowRivalry</a> (UMass Amherst; CC BY-SA). Elo, points ratings and simulations computed for this page. Not affiliated with the NBA. Companion to the <a href="https://zachzc3.github.io/nfl-cross-era-sim/">Cross-Era NFL Simulator</a> and the <a href="https://zachzc3.github.io/cfb-cross-era-sim/">Cross-Era College Football Simulator</a>.</p>
+<p>Game results: 1946–47 to 2022–23 from FiveThirtyEight's <a href="https://github.com/fivethirtyeight/data/tree/master/nba-elo">NBA Elo data</a> (CC BY 4.0); 2023–24 on from the game logs in Wikipedia's team-season articles (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). Team names and head coaches by season from Wikipedia. Draft picks from Wikipedia's yearly BAA and NBA draft articles, and award winners from its award articles. Fan rivalry points from <a href="https://knowrivalry.com/league/nba/">KnowRivalry</a> (UMass Amherst; CC BY-SA). Elo, points ratings and simulations computed for this page. Not affiliated with the NBA. Companion to the <a href="https://zachzc3.github.io/nfl-cross-era-sim/">Cross-Era NFL Simulator</a> and the <a href="https://zachzc3.github.io/cfb-cross-era-sim/">Cross-Era College Football Simulator</a>.</p>
 </div></footer>
 
 <script>
@@ -284,8 +299,8 @@ function setSeg(id,v){for(const x of $(id).children)x.setAttribute('aria-pressed
 function rangeOptions(a,b,from,to){const ys=[];for(let y=M.firstSeason;y<=M.lastSeason;y++)ys.push(y);for(const s of [a,b])s.innerHTML=ys.map(y=>`<option value="${y}">${sl(y)}</option>`).join('');a.value=from;b.value=Math.min(to,M.lastSeason)}
 
 /* ---------------- routing ---------------- */
-const VIEWS={sim:'vSim',elo:'vElo',team:'vTeam',season:'vSeason',playoffs:'vPO',coaches:'vCo',rivals:'vRv',rankings:'vRk',draft:'vDr',upsets:'vUp'};
-const H1={sim:'Any team, any season, one court',elo:'Elo by team, every game since 1946',team:'Team history',season:'One season, game by game',playoffs:'Playoffs & Finals',coaches:'Head coaches',rivals:'Rivalries, all-time head to head',rankings:'All-time franchise rankings',draft:'The draft, every pick since 1947',upsets:'Biggest upsets'};
+const VIEWS={sim:'vSim',elo:'vElo',team:'vTeam',season:'vSeason',playoffs:'vPO',coaches:'vCo',rivals:'vRv',rankings:'vRk',draft:'vDr',awards:'vAw',upsets:'vUp'};
+const H1={sim:'Any team, any season, one court',elo:'Elo by team, every game since 1946',team:'Team history',season:'One season, game by game',playoffs:'Playoffs & Finals',coaches:'Head coaches',rivals:'Rivalries, all-time head to head',rankings:'All-time franchise rankings',draft:'The draft, every pick since 1947',awards:'Awards, every winner',upsets:'Biggest upsets'};
 const LEDE={sim:'Pick two pro basketball team-seasons from 1946–47 to today and play the game 10,000 times. Ratings are built from every game score since the BAA tipped off in 1946, ABA included.',
 elo:'Up to three franchises, game by game, from their first season to the latest one.',
 team:'Every season a franchise has played, under every name it has had.',
@@ -294,6 +309,7 @@ playoffs:'Every BAA, NBA and ABA champion, and how each franchise has done in th
 coaches:'Every head coach since 1946, with records, titles and the Elo of the teams they led.',
 rivals:'Any two franchises, every game they have played: the all-time series, playoff meetings, streaks and blowouts.',
 rankings:'Today’s 30 franchises ranked in twelve categories, and by their average rank across them.',
+awards:'Every NBA and ABA season award: MVP, Finals MVP, Rookie, Defensive Player, Sixth Man, Most Improved, Coach of the Year and more, with the winner’s team that season.',
 draft:'Every BAA and NBA draft pick since 1947, by year and by franchise, with the players who became Hall of Famers, All-Stars and Rookies of the Year.',
 upsets:'The games Elo was surest about, and got wrong.'};
 function route(){
@@ -301,13 +317,13 @@ function route(){
   for(const [k,id] of Object.entries(VIEWS))$(id).hidden=k!==v;
   for(const a of document.querySelectorAll('.tabs a'))a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
   $('h1').textContent=H1[v];$('lede').textContent=LEDE[v];
-  ({sim:routeSim,elo:routeElo,team:routeTeam,season:routeSeason,playoffs:drawPO,coaches:routeCo,rivals:routeRv,rankings:routeRk,draft:routeDr,upsets:drawUp})[v](parts.slice(1));
+  ({sim:routeSim,elo:routeElo,team:routeTeam,season:routeSeason,playoffs:drawPO,coaches:routeCo,rivals:routeRv,rankings:routeRk,draft:routeDr,awards:routeAw,upsets:drawUp})[v](parts.slice(1));
 }
 function go(h){if(location.hash==='#'+h)route();else location.hash=h}
 function init(){
   $('mK').textContent=`K = ${M.K} and ${M.HFA} Elo of home field`;$('mPer').textContent=M.perElo.toFixed(3);$('mSd').textContent=M.sd.toFixed(1);
   $('thru').textContent=`Data runs through games of ${new Date(M.lastDate+'T12:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}.`;
-  setupSim();setupElo();setupTeam();setupSeason();setupPO();setupCo();setupRv();setupRk();setupDr();setupUp();
+  setupSim();setupElo();setupTeam();setupSeason();setupPO();setupCo();setupRv();setupRk();setupDr();setupAw();setupUp();
   addEventListener('hashchange',route);route();
   addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(!$('vElo').hidden)drawElo();if(!$('vSim').hidden&&lastSim)drawHist(lastSim);if(!$('vUp').hidden)drawUpChart()},150)});
 }
@@ -656,6 +672,60 @@ function drawDr(){
   const fr=Object.values(by).sort((a,b)=>b.H-a.H||b.A-a.A||b.no1-a.no1);
   $('dFNote').textContent=`${y?y+' draft':'Every regular draft since 1947'}, by the franchise that made the pick (every name it has had). 1st-round stars: the share of first-round picks through 2022 who became All-Stars or Hall of Famers. Tap a franchise for its picks.`;
   $('dFr').innerHTML=`<thead><tr><th class="l">Franchise</th><th>Picks</th><th>1st round</th><th>No. 1</th><th>Top 3</th><th>Hall of Fame</th><th>All-Stars</th><th>All-NBA</th><th>ROY</th><th>1st-round stars</th></tr></thead><tbody>${fr.map(o=>{const r1a=DR.filter(x=>!x[9]&&x[6]===o.id&&x[1]===1&&(!y||x[0]===y)&&x[0]<=2022);return`<tr data-id="${o.id}"${o.id===tm?' style="font-weight:700"':''}><td class="l" style="white-space:nowrap">${logo(o.id)||`<span class="sw" style="background:${TM[o.id]?.c1||'#888'}"></span>`}${esc(TM[o.id]?.nm||o.id)}</td><td>${o.n}</td><td>${o.r1}</td><td>${o.no1||''}</td><td>${o.top3||''}</td><td>${o.H||''}</td><td>${o.A||''}</td><td>${o.N||''}</td><td>${o.R||''}</td><td>${r1a.length?Math.round(100*r1a.filter(x=>/[AH]/.test(x[8])).length/r1a.length)+'%':'—'}</td></tr>`}).join('')}</tbody>`;
+}
+
+/* ---------------- awards ---------------- */
+let AW=null,AWP=null;
+const AWN={mvp:['Most Valuable Player','MVP'],fmvp:['Finals MVP','Finals MVP'],roy:['Rookie of the Year','ROY'],dpoy:['Defensive Player of the Year','DPOY'],'6moy':['Sixth Man of the Year','6MOY'],mip:['Most Improved Player','MIP'],clutch:['Clutch Player of the Year','Clutch'],coy:['Coach of the Year','COY'],eoy:['Executive of the Year','Exec'],ecfmvp:['East finals MVP (Larry Bird Trophy)','ECF MVP'],wcfmvp:['West finals MVP (Magic Johnson Trophy)','WCF MVP'],asmvp:['All-Star Game MVP','ASG MVP'],team:['Teammate of the Year','Teammate'],cit:['J. Walter Kennedy Citizenship Award','Citizenship'],
+  abamvp:['ABA Most Valuable Player','ABA MVP'],abapmvp:['ABA Playoffs MVP','ABA PO MVP'],abaroy:['ABA Rookie of the Year','ABA ROY'],abacoy:['ABA Coach of the Year','ABA COY'],abaasmvp:['ABA All-Star Game MVP','ABA ASG MVP'],abaeoy:['ABA Executive of the Year','ABA Exec']};
+const AWMAIN=['mvp','fmvp','roy','dpoy','6moy','mip','clutch','coy'];
+const ON_COURT=k=>!['coy','eoy','abacoy','abaeoy','team','cit'].includes(k);
+const awk=x=>'https://en.wikipedia.org/wiki/'+encodeURIComponent((x[3]||x[2]).replace(/ /g,'_'));
+function setupAw(){
+  teamOptions($('aTeam'));
+  $('aAw').innerHTML='<option value="all">All awards</option><optgroup label="NBA">'+Object.entries(AWN).filter(([k])=>!k.startsWith('aba')).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')+'</optgroup><optgroup label="ABA (1967–76)">'+Object.entries(AWN).filter(([k])=>k.startsWith('aba')).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')+'</optgroup>';
+  $('aPresets').innerHTML=AWMAIN.map(k=>`<button data-v="${k}">${AWN[k][1]}</button>`).join('');
+  const goAw=()=>go(`awards/${$('aAw').value}${$('aTeam').value?'/'+$('aTeam').value:''}`);
+  $('aAw').onchange=$('aTeam').onchange=goAw;$('aQ').oninput=drawAw;
+  $('aPresets').onclick=e=>{const b=e.target.closest('button');if(b)go(`awards/${b.dataset.v}${$('aTeam').value?'/'+$('aTeam').value:''}`)};
+  $('aTbl').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(tr&&!e.target.closest('a')){const [id,y]=tr.dataset.k.split('|');if(SX[id+'|'+y])go(`season/${id}/${y}`)}};
+  $('aFr').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr){go(`awards/${$('aAw').value}/${tr.dataset.id}`);scrollTo({top:0,behavior:'smooth'})}};
+  $('aPpl').onclick=e=>{const tr=e.target.closest('tr[data-n]');if(tr){$('aQ').value=tr.dataset.n;go('awards/all');drawAw();scrollTo({top:0,behavior:'smooth'})}};
+}
+function routeAw(p){
+  if(!AW){$('aNote').textContent='Loading the awards…';(AWP=AWP||J('awards.json')).then(d=>{AW=d;routeAw(p)}).catch(e=>{$('aNote').textContent='Could not load the awards: '+e.message});return}
+  $('aAw').value=AWN[p[0]]?p[0]:(p[0]==='all'?'all':'mvp');$('aTeam').value=p[1]&&TM[p[1]]?p[1]:'';
+  for(const b of $('aPresets').children)b.setAttribute('aria-pressed',b.dataset.v===$('aAw').value);
+  drawAw();
+}
+function drawAw(){
+  if(!AW)return;
+  const k=$('aAw').value,tm=$('aTeam').value,q=$('aQ').value.trim().toLowerCase(),all=k==='all';
+  document.documentElement.style.setProperty('--a',tm?TM[tm].c1:'#555');
+  const base=AW.filter(x=>(all||x[0]===k)&&(!tm||x[4]===tm));
+  const rows=base.filter(x=>!q||x[2].toLowerCase().includes(q)).sort((a,b)=>b[1]-a[1]||Object.keys(AWN).indexOf(a[0])-Object.keys(AWN).indexOf(b[0]));
+  // board
+  const cnt=(arr,f)=>{const m={};for(const x of arr){const v=f(x);if(v)m[v]=(m[v]||0)+1}return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+  const ppl=cnt(base,x=>x[2]),frs=cnt(base,x=>x[4]),yrs=base.map(x=>x[1]);
+  const champ=base.filter(x=>SX[x[4]+'|'+x[1]]?.champ).length;
+  $('aHead').innerHTML=`${tm?logo(tm)+esc(TM[tm].nm)+' · ':''}${all?'All awards':esc(AWN[k][0])}<small>${base.length?`${base.length} winner${base.length>1?'s':''} · ${sl(Math.min(...yrs))} to ${sl(Math.max(...yrs))}`:'No winners'}</small>`;
+  const top=(l,f)=>l.length?l.filter(e=>e[1]===l[0][1]).slice(0,2).map(e=>esc(f(e[0]))).join(', ')+` (${l[0][1]})`:'—';
+  $('aFacts').innerHTML=[[base.length,'Winners'],[new Set(base.map(x=>x[2])).size,'Different people'],[top(ppl,n=>n),'Most wins'],[tm?(base.length?sl(Math.max(...yrs)):'—'):top(frs,id=>short(id)),tm?'Latest':'Top franchise'],[base.filter(x=>ON_COURT(x[0])).length?Math.round(100*champ/base.length)+'%':'—','Won the title that season'],[base.length&&base.some(x=>SX[x[4]+'|'+x[1]])?Math.round(base.reduce((s,x)=>s+(SX[x[4]+'|'+x[1]]?.eloEnd||0),0)/base.filter(x=>SX[x[4]+'|'+x[1]]).length):'—','Avg team end Elo']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+  // winners table
+  const lim=500,times={},nth=new Map();
+  for(const x of [...base].sort((a,b)=>a[1]-b[1])){const kk=x[0]+'|'+x[2];times[kk]=(times[kk]||0)+1;nth.set(x,times[kk])}
+  $('aTitle').textContent=all?'Every winner':AWN[k][0];
+  $('aNote').textContent=`${rows.length} winner${rows.length===1?'':'s'}${rows.length>lim?`, the latest ${lim} shown`:''}. Team, record and Elo are the winner’s team that season; ${all||['fmvp','ecfmvp','wcfmvp','asmvp','abapmvp','abaasmvp'].includes(k)?'playoff and All-Star awards are listed under the season they ended':'regular-season awards'}. Names link to Wikipedia; tap a row for that team-season.`;
+  $('aTbl').innerHTML=`<thead><tr><th>Season</th>${all?'<th class="l">Award</th>':''}<th class="l">Winner</th><th class="l">Team</th><th>Record</th><th>Elo end</th><th class="l">Finish</th></tr></thead><tbody>${rows.slice(0,lim).map(x=>{const r=SX[x[4]+'|'+x[1]],n=nth.get(x);return`<tr data-k="${x[4]}|${x[1]}"><td>${sl(x[1])}</td>${all?`<td class="l">${esc(AWN[x[0]][1])}</td>`:''}<td class="l"><a href="${awk(x)}" target="_blank" rel="noopener">${esc(x[2])}</a>${n>1?` <span class="hon">${n}${n===2?'nd':n===3?'rd':'th'}</span>`:''}</td><td class="l">${x[4]?(logo(x[4])||`<span class="sw" style="background:${TM[x[4]]?.c1||'#888'}"></span>`)+esc(tname(x[4],x[1])):''}</td><td>${r?rec(r):''}</td><td>${r?Math.round(r.eloEnd):''}</td><td class="l">${r?(r.champ?'🏆 ':'')+r.res:''}</td></tr>`}).join('')}</tbody>`;
+  // by franchise (main awards, every season)
+  const fb={};for(const x of AW){if(!x[4])continue;const o=fb[x[4]]=fb[x[4]]||{id:x[4],t:0};o[x[0]]=(o[x[0]]||0)+1;if(AWMAIN.includes(x[0]))o.t++}
+  const fl=Object.values(fb).filter(o=>o.t).sort((a,b)=>(b[all?'t':k]||0)-(a[all?'t':k]||0)||b.t-a.t);
+  $('aFr').innerHTML=`<thead><tr><th class="l">Franchise</th>${AWMAIN.map(a=>`<th>${AWN[a][1]}</th>`).join('')}<th>Total</th></tr></thead><tbody>${fl.map(o=>`<tr data-id="${o.id}"${o.id===tm?' style="font-weight:700"':''}><td class="l" style="white-space:nowrap">${logo(o.id)||`<span class="sw" style="background:${TM[o.id]?.c1||'#888'}"></span>`}${esc(short(o.id))}</td>${AWMAIN.map(a=>`<td>${o[a]||''}</td>`).join('')}<td><b>${o.t}</b></td></tr>`).join('')}</tbody>`;
+  // most honoured people, within the chosen award/team
+  const pm={};for(const x of base){const o=pm[x[2]]=pm[x[2]]||{n:x[2],t:0,a:{}};o.t++;o.a[x[0]]=(o.a[x[0]]||0)+1}
+  const pl=Object.values(pm).sort((a,b)=>b.t-a.t).slice(0,25);
+  $('aPNote').textContent=`${all?'All awards':AWN[k][0]}${tm?', with the '+short(tm):''}. Tap a name for every award they won.`;
+  $('aPpl').innerHTML=`<thead><tr><th>#</th><th class="l">Name</th><th>Wins</th><th class="l">Awards</th></tr></thead><tbody>${pl.map((o,i)=>`<tr data-n="${esc(o.n)}"><td>${i+1}</td><td class="l">${esc(o.n)}</td><td><b>${o.t}</b></td><td class="l">${Object.entries(o.a).map(([a,c])=>`${esc(AWN[a][1])}${c>1?' ×'+c:''}`).join(', ')}</td></tr>`).join('')}</tbody>`;
 }
 
 /* ---------------- upsets ---------------- */

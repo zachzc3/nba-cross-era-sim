@@ -22,6 +22,7 @@ from collections import Counter, defaultdict
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from awards import load_awards  # noqa: E402
 from draft import load_drafts  # noqa: E402
 from franchises import CODE, FRANCHISES, WIKI_SHORT, WIKI_TEAMS, colours, league, name, names  # noqa: E402
 
@@ -540,6 +541,7 @@ def main(raw, out):
     w('coaches.json', coach_names)
     w('rivals.json', load_rivalry_points(raw))
     w('draft.json', load_drafts(raw))
+    w('awards.json', load_awards(raw))
     print(f"{len(gout)} games, {len(seasons)} team-seasons, {len(champs)} champions, through {meta['lastDate']}")
     for c in champs:
         print(c['s'], c['lg'], c['w'], c['sc'], c['l'], end=' | ')

@@ -134,7 +134,7 @@ def player(s):
         rest = re.sub(r'\{\{[^{}]*\}\}|<ref.*?</ref>|<ref[^>]*/>', '', rest, flags=re.S)
         rest = re.sub(r'</?sup>', '', rest).split('<br')[0]
         return ''.join(sorted(set(re.findall(r'[\^*+~#x†‡§¶]', rest[:8]))))
-    sn = re.search(r'\{\{sortname\|([^|}]*)\|([^|}]*)(?:\|([^|}=]*))?[^}]*\}\}', s, flags=re.I)
+    sn = re.search(r'\{\{sortname\|([^|}]*)\|([^|}]*)(?:\|([^|}=]*)(?=[|}]))?[^}]*\}\}', s, flags=re.I)
     if sn:
         first, last = plain(sn.group(1)), plain(sn.group(2))
         nm = f'{first} {last}'.strip()
@@ -158,7 +158,7 @@ def parse_article(year, text, names, stats):
         sec = ([h for pos, h in heads if pos < tm.start()] or [''])[-1]
         kind = next((k for k in ('hardship', 'supplementary', 'dispersal') if k in sec), '')
         rows = re.split(r'\n\|-[^\n]*', tbl)
-        hrow = next((r for r in rows if sum(1 for l in r.split('\n') if l.startswith('!')) >= 3), '')
+        hrow = next((r for r in rows if len(cells_of('\n'.join(x for x in r.split('\n') if x.startswith('!')))) >= 3), '')
         head = [plain(v).lower() for a, v in cells_of('\n'.join(l for l in hrow.split('\n') if l.startswith('!')))]
         col = {}
         for i, h in enumerate(head):

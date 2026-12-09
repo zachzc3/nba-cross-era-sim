@@ -22,6 +22,7 @@ from collections import Counter, defaultdict
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from draft import load_drafts  # noqa: E402
 from franchises import CODE, FRANCHISES, WIKI_SHORT, WIKI_TEAMS, colours, league, name, names  # noqa: E402
 
 LAST_538 = 2023
@@ -425,6 +426,7 @@ def load_rivalry_points(raw):
 
 
 def main(raw, out):
+    sys.stdout.reconfigure(encoding='utf8')
     g538 = load_538(raw)
     gw = load_wiki(raw)
     games = merge(g538, gw)
@@ -537,6 +539,7 @@ def main(raw, out):
     w('meta.json', meta)
     w('coaches.json', coach_names)
     w('rivals.json', load_rivalry_points(raw))
+    w('draft.json', load_drafts(raw))
     print(f"{len(gout)} games, {len(seasons)} team-seasons, {len(champs)} champions, through {meta['lastDate']}")
     for c in champs:
         print(c['s'], c['lg'], c['w'], c['sc'], c['l'], end=' | ')

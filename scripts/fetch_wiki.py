@@ -3,6 +3,7 @@
 python -I scripts/fetch_wiki.py raw            game logs: whole articles from 2022-23 on, into raw/wiki/
 python -I scripts/fetch_wiki.py raw coaches    head coaches: the lead section (with the infobox) of every
                                                team-season article in seasons.json, into raw/wiki_lead.json
+python -I scripts/fetch_wiki.py raw drafts     every BAA (1947-49) and NBA (1950 on) draft article, into raw/wiki_drafts.json
 python -I scripts/fetch_wiki.py raw coachpages articles of coaches who shared a season (their season-by-season
                                                coaching records), into raw/wiki_coaches.json; run build.py first
 
@@ -109,6 +110,36 @@ def coachpages(raw):
     json.dump(dict(pages=out, missing=missing), open(os.path.join(raw, 'wiki_coaches.json'), 'w', encoding='utf8'), ensure_ascii=False)
 
 
+def fetch_titles(want, path, per=10):
+    out, missing = {}, []
+    for i in range(0, len(want), per):
+        pending = set(want[i:i + per])
+        tries = 0
+        while pending and tries < 4:
+            d = get(sorted(pending))
+            back = {}
+            for n in d['query'].get('normalized', []) + d['query'].get('redirects', []):
+                back[n['to']] = back.get(n['from'], n['from'])
+            for p in d['query']['pages']:
+                src = back.get(p['title'], p['title'])
+                if 'missing' in p or 'invalid' in p:
+                    missing.append(src)
+                    pending.discard(src)
+                elif 'revisions' in p:
+                    out[src] = p['revisions'][0]['slots']['main']['content']
+                    pending.discard(src)
+            tries += 1
+            time.sleep(5)
+        print(f'{min(i + per, len(want))}/{len(want)}, {len(missing)} missing', flush=True)
+    json.dump(dict(pages=out, missing=missing), open(path, 'w', encoding='utf8'), ensure_ascii=False)
+
+
+def drafts(raw):
+    last = json.load(open('meta.json'))['lastSeason'] - 1   # the draft held before the current season
+    want = [f'{y} BAA draft' for y in (1947, 1948, 1949)] + [f'{y} NBA draft' for y in range(1950, last + 1)]
+    fetch_titles(want, os.path.join(raw, 'wiki_drafts.json'))
+
+
 def main(raw):
     out = os.path.join(raw, 'wiki')
     os.makedirs(out, exist_ok=True)
@@ -139,4 +170,4 @@ def main(raw):
 
 
 if __name__ == '__main__':
-    {'coaches': coaches, 'coachpages': coachpages}.get((sys.argv[2:] or [''])[0], main)(sys.argv[1])
+    {'coaches': coaches, 'coachpages': coachpages, 'drafts': drafts}.get((sys.argv[2:] or [''])[0], main)(sys.argv[1])

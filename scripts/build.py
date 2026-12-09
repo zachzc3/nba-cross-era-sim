@@ -306,6 +306,98 @@ RES = {'f': 'Lost Finals', 'c': 'Lost conference finals', 's': 'Lost conference 
 RES_OLD = {'c': 'Lost division finals', 's': 'Lost division semifinals'}
 
 
+def season_title(name, end):
+    yy = str(end) if end % 100 == 0 else str(end)[2:]
+    return f'{end - 1}–{yy} {name} season'
+
+
+def parse_coaches(text):
+    """Head coaches from a team-season infobox: [(article title, shown name, wins or None, losses or None), ...]."""
+    m = re.search(r'\n\s*\|\s*(?:head_coach|coach)\s*=(.*?)(?=\n\s*\||\n\}\})', text, flags=re.S)
+    if not m:
+        return []
+    v = re.sub(r'<ref[^>]*/>|<ref.*?</ref>|<!--.*?-->', '', m.group(1), flags=re.S)
+    v = re.sub(r'\{\{\s*(?:efn|refn|sfn|cite)[^{}]*(?:\{\{[^{}]*\}\}[^{}]*)*\}\}', '', v, flags=re.I | re.S)  # footnotes
+    v = re.sub(r'\{\{(?:nowrap|small|plainlist|ubl|unbulleted list)\s*\|', '', v, flags=re.I)
+    has_links = '[[' in v
+    v = re.sub(r'\[\[[^\]]*\]\]', lambda x: x.group(0).replace('|', '@@PIPE@@'), v)  # keep piped links whole
+    parts = [x.replace('@@PIPE@@', '|') for x in re.split(r'<br\s*/?>|\n\s*\*|\n|\||;|\band\b', v)]
+    out = []
+    for part in parts:
+        lk = re.search(r'\[\[([^|\]]+)(?:\|([^\]]+))?\]\]', part)
+        if lk:
+            key, shown = lk.group(1).strip(), (lk.group(2) or lk.group(1)).strip()
+        elif has_links:
+            continue  # with linked coaches, unlinked text is a note, not a coach
+        else:
+            shown = re.sub(r'\(.*?\)|\{\{.*?\}\}|[{}\[\]*]', '', part).strip(' ,')
+            if not re.match(r"^[A-Z][A-Za-z.'\- ]+$", shown) or len(shown.split()) < 2:
+                continue
+            key = shown
+        key = key.replace('_', ' ')
+        shown = re.sub(r'\s*\(.*?\)\s*$', '', shown)
+        rec = re.search(r'(\d+)\s*[–−-]\s*(\d+)', part[lk.end():] if lk else part)
+        if any(o[0] == key for o in out):
+            continue
+        out.append((key, shown, int(rec.group(1)) if rec else None, int(rec.group(2)) if rec else None))
+    return out
+
+
+def coach_records(text):
+    """Season-by-season records from a coach's article: {team-season article title: (wins, losses)}.
+    Rows of the 'Head coaching record' table link each team-season and give G || W || L."""
+    out = {}
+    for row in re.split(r'\n\|-', text):
+        lk = re.search(r'\[\[(\d{4}–\d{2,4} [^|\]]+? season)[|\]]', row)
+        if not lk:
+            continue
+        rest = re.sub(r'\[\[[^\]]*\]\]|\{\{[^{}]*\}\}|style="[^"]*"\|?', ' ', row[lk.end():])
+        nums = [int(x) for x in re.findall(r'(?:^|\|\|?|\n\|)\s*(\d{1,3})\s*(?=\|\||\n|$)', rest)]
+        if len(nums) >= 3 and nums[0] == nums[1] + nums[2] and nums[0] > 0:
+            out.setdefault(lk.group(1).replace('_', ' '), (nums[1], nums[2]))
+    return out
+
+
+# The NBA credits these seasons to one coach although Wikipedia's infobox lists an interim too
+SOLE_COACH = {('GSW', 2017): 'Steve Kerr'}
+# Different article titles (redirects) for the same coach
+ALIAS = {'Bill Van Breda Kolff': 'Butch van Breda Kolff'}
+
+
+def add_coaches(raw, seasons):
+    path = os.path.join(raw, 'wiki_lead.json')
+    if not os.path.exists(path):
+        print('no raw/wiki_lead.json: coaches left out')
+        return {}
+    pages = json.load(open(path, encoding='utf8'))['pages']
+    cpath = os.path.join(raw, 'wiki_coaches.json')
+    cpages = json.load(open(cpath, encoding='utf8'))['pages'] if os.path.exists(cpath) else {}
+    crec = {k: coach_records(t) for k, t in cpages.items()}
+    names, stats, canon = {}, Counter(), {}
+    for r in seasons:
+        title = season_title(r['nm'], r['s'])
+        cs = parse_coaches(pages.get(title, ''))
+        if (r['id'], r['s']) in SOLE_COACH:
+            cs = [c for c in cs if c[0] == SOLE_COACH[r['id'], r['s']]]
+        cs = [(canon.setdefault(ALIAS.get(c[0], c[0]).lower(), ALIAS.get(c[0], c[0])),) + c[1:] for c in cs]  # one key per coach, whatever the capitals
+        if not cs:
+            stats['no coach found' if title in pages else 'no article'] += 1
+            r['co'] = []
+            continue
+        if len(cs) == 1:
+            r['co'] = [[cs[0][0], r['w'], r['l']]]
+        else:
+            recs = [(c[2], c[3]) if c[2] is not None else crec.get(c[0], {}).get(title) for c in cs]
+            known = all(x is not None for x in recs) and sum(a + b for a, b in recs) == r['w'] + r['l']
+            r['co'] = [[c[0], x[0], x[1]] if known else [c[0], None, None] for c, x in zip(cs, recs)]
+            stats['split season' + ('' if known else ', records unknown')] += 1
+        for c in cs:
+            names[c[0]] = c[1]
+        stats['with coach'] += 1
+    print('coaches:', dict(stats), len(names), 'coaches')
+    return names
+
+
 def main(raw, out):
     g538 = load_538(raw)
     gw = load_wiki(raw)
@@ -403,6 +495,11 @@ def main(raw, out):
         e['active'] = t in FRANCHISES
         e['c1'], e['c2'] = colours(t)
         e['names'] = [[max(a, e['first']), min(b, e['last']), n] for a, b, n in names(t)]
+        for ext in ('svg', 'png', 'webp'):  # logo files supplied by the site owner, logos/<franchise id>.<ext>
+            if os.path.exists(os.path.join(out, 'logos', f'{t}.{ext}')):
+                e['logo'] = f'logos/{t}.{ext}'
+                break
+    coach_names = add_coaches(raw, seasons)
     meta = dict(K=K, HFA=HFA, regress=REGRESS, mean=MEAN, perElo=round(per, 5), sd=round(sd, 2),
                 lastDate=max(g['date'] for g in games), games=len(games), firstSeason=games[0]['season'],
                 lastSeason=games[-1]['season'], last538=LAST_538)
@@ -412,6 +509,7 @@ def main(raw, out):
     w('champions.json', champs)
     w('teams.json', sorted(teams.values(), key=lambda e: (not e['active'], e['nm'])))
     w('meta.json', meta)
+    w('coaches.json', coach_names)
     print(f"{len(gout)} games, {len(seasons)} team-seasons, {len(champs)} champions, through {meta['lastDate']}")
     for c in champs:
         print(c['s'], c['lg'], c['w'], c['sc'], c['l'], end=' | ')

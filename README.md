@@ -11,6 +11,7 @@ Live: https://zachzc3.github.io/nba-cross-era-sim/
 - **Team history** (`#team/OKC`): all-time and playoff records, titles, Finals and every season with its record, points, offense and defense ratings, Elo and finish.
 - **Season** (`#season/BKN/1974`): every game with the pregame Elo win chance and the Elo change, plus that season's whole league ranked by Elo.
 - **Playoffs & Finals** (`#playoffs`): every BAA, NBA and ABA champion, sortable by the champion's Elo, and each franchise's titles, Finals and playoff record.
+- **Coaches** (`#coaches/Phil Jackson`): every head coach since 1946 with regular-season and playoff records, titles and the average Elo of the teams they finished seasons with; search, filter by team, and open any coach's season-by-season page. Coaches also appear on the Season and Team history pages and in the tale of the tape.
 - **Upsets** (`#upsets`): the 100 biggest upsets by the winner's pregame Elo chance, by team, span or playoffs only, and the share of games won by the Elo underdog each season.
 
 ## Leagues
@@ -26,6 +27,7 @@ Live: https://zachzc3.github.io/nba-cross-era-sim/
 | FiveThirtyEight, [`nbaallelo.csv`](https://github.com/fivethirtyeight/data/tree/master/nba-elo) | Which team codes belong to which franchise (`fran_id`) | CC BY 4.0 |
 | Wikipedia, team-season articles (for example *2024–25 Boston Celtics season*) | Game logs from 2023–24 on: date, opponent, home or road, score, playoff round | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Wikipedia, franchise articles | Franchise names by season | CC BY-SA 4.0 |
+| Wikipedia, team-season articles' infoboxes, and head coaches' articles | Head coach of every team-season; each coach's record when a team changed coaches mid-season | CC BY-SA 4.0 |
 
 FiveThirtyEight's data notes that its game information came from Basketball-Reference; FiveThirtyEight publishes the file under CC BY 4.0. 538's own Elo, CARM-Elo and RAPTOR columns are not read: Elo is computed here. No betting data is used. No openly licensed dataset of NBA results after June 2023 was found (NBA.com, ESPN and Basketball-Reference are not openly licensed), so 2023–24 onward comes from Wikipedia's game logs. Raw downloads live in `raw/` (git-ignored).
 
@@ -37,9 +39,16 @@ curl -L -o raw/nba_elo.csv "https://web.archive.org/web/20250306125344id_/https:
 curl -L -o raw/nbaallelo.csv "https://raw.githubusercontent.com/fivethirtyeight/data/master/nba-elo/nbaallelo.csv"
 python -I scripts/fetch_wiki.py raw
 python -I scripts/build.py raw .
+python -I scripts/fetch_wiki.py raw coaches      # infoboxes of every team-season (needs seasons.json)
+python -I scripts/fetch_wiki.py raw coachpages   # articles of coaches who shared a season (needs coaches in seasons.json)
+python -I scripts/build.py raw .
 ```
 
-`scripts/fetch_wiki.py` downloads the team-season articles' wikitext from the Wikipedia API (25 titles a request, one request at a time). `scripts/build.py` writes `games.json` (every game: season, date, home, away, scores, neutral, playoff round, both teams' Elo before and after, home win chance), `seasons.json` (every team-season), `champions.json`, `teams.json` and `meta.json`. `scripts/franchises.py` holds franchise names by season, team codes, colours and leagues. After changing any `.json` file, bump `DATA_V` near the top of `index.html`.
+**Coaches.** Every one of the 1,847 team-seasons has a Wikipedia article naming its head coach. In 241 seasons a team changed coaches; for 204 of them each coach's share comes from the season-by-season record table in the coach's own article (it must add up to the team's record), and for the other 37, mostly before 1970, the split is unknown and shown as "part" (marked * in coach totals). Playoffs, titles and the season's Elo go to the coach who finished the season. The NBA credits the 2016–17 Warriors to Steve Kerr although Mike Brown coached part of the playoffs; the site does the same.
+
+**Logos.** None are included: team logos are trademarks and not openly licensed. The site shows `logos/<franchise id>.svg` (or `.png`, `.webp`) for any file placed there by the site owner, after a rebuild.
+
+`scripts/fetch_wiki.py` downloads the team-season articles' wikitext from the Wikipedia API (25 titles a request, one request at a time). `scripts/build.py` writes `coaches.json` (coach names), `games.json` (every game: season, date, home, away, scores, neutral, playoff round, both teams' Elo before and after, home win chance), `seasons.json` (every team-season), `champions.json`, `teams.json` and `meta.json`. `scripts/franchises.py` holds franchise names by season, team codes, colours and leagues. After changing any `.json` file, bump `DATA_V` near the top of `index.html`.
 
 ## How the ratings are built
 
@@ -52,7 +61,7 @@ python -I scripts/build.py raw .
 
 ## Next steps
 
-1. **Coaches and a coaching tree**: head coaches by season from Wikipedia's team-season and coach articles, Elo by coach, and mentor trees.
+1. **Coaching tree**: mentor and assistant links from coaches' Wikipedia articles, Elo change in each coach's first and last seasons.
 2. **Draft**: every pick from Wikipedia's yearly NBA draft articles, and how much each draft class moved its team's Elo.
 3. **Arenas and home-court advantage**: arenas by season from Wikipedia, home-court Elo by team, arena and era (altitude in Denver and Utah, the 2020 bubble), an arena map.
 4. **Rivalries**: series records, playoff meetings, streaks and upsets for the big rivalries (Celtics–Lakers, Knicks–Heat, Bulls–Pistons…).

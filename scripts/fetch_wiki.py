@@ -1,6 +1,10 @@
-"""Download the wikitext of every NBA team-season article from 2022-23 on into raw/wiki/.
+"""Download Wikipedia team-season articles.
 
-python -I scripts/fetch_wiki.py raw
+python -I scripts/fetch_wiki.py raw            game logs: whole articles from 2022-23 on, into raw/wiki/
+python -I scripts/fetch_wiki.py raw coaches    head coaches: the lead section (with the infobox) of every
+                                               team-season article in seasons.json, into raw/wiki_lead.json
+python -I scripts/fetch_wiki.py raw coachpages articles of coaches who shared a season (their season-by-season
+                                               coaching records), into raw/wiki_coaches.json; run build.py first
 
 Wikipedia text is CC BY-SA 4.0. Only the game-log templates are read later (date, opponent, home/road,
 score and the game id that pairs the two teams' rows). 2022-23 is fetched only to check against 538.
@@ -11,6 +15,7 @@ import os
 import sys
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 
 TEAMS = ['Atlanta Hawks', 'Boston Celtics', 'Brooklyn Nets', 'Charlotte Hornets', 'Chicago Bulls', 'Cleveland Cavaliers',
@@ -28,12 +33,80 @@ def title(team, end):
     return f'{end - 1}–{str(end)[2:]} {team} season'
 
 
-def get(titles):
+def season_title(name, end):
+    yy = str(end) if end % 100 == 0 else str(end)[2:]
+    return f'{end - 1}–{yy} {name} season'
+
+
+def get(titles, lead=False):
     q = dict(action='query', prop='revisions', rvprop='content|timestamp', rvslots='main', format='json',
              formatversion='2', redirects='1', titles='|'.join(titles))
+    if lead:
+        q['rvsection'] = '0'
     req = urllib.request.Request(API + '?' + urllib.parse.urlencode(q), headers={'User-Agent': UA})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.load(r)
+    for wait in (10, 30, 60, 120, 240):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 503):
+                raise
+            delay = int(e.headers.get('Retry-After') or wait)
+            print(f'  {e.code}, waiting {delay}s')
+            time.sleep(delay)
+    raise RuntimeError('Wikipedia kept refusing; try again later')
+
+
+def coaches(raw):
+    seasons = json.load(open('seasons.json', encoding='utf8'))
+    want = sorted({season_title(r['nm'], r['s']) for r in seasons})
+    out, missing = {}, []
+    for i in range(0, len(want), 25):
+        pending = set(want[i:i + 25])
+        tries = 0
+        while pending and tries < 4:
+            d = get(sorted(pending), lead=True)
+            back = {}
+            for n in d['query'].get('normalized', []) + d['query'].get('redirects', []):
+                back[n['to']] = back.get(n['from'], n['from'])
+            for p in d['query']['pages']:
+                src = back.get(p['title'], p['title'])
+                if 'missing' in p or 'invalid' in p:
+                    missing.append(src)
+                    pending.discard(src)
+                elif 'revisions' in p:
+                    out[src] = p['revisions'][0]['slots']['main']['content']
+                    pending.discard(src)
+            tries += 1
+            time.sleep(3)
+        print(f'{min(i + 25, len(want))}/{len(want)}, {len(missing)} missing')
+    json.dump(dict(pages=out, missing=missing), open(os.path.join(raw, 'wiki_lead.json'), 'w', encoding='utf8'), ensure_ascii=False)
+
+
+def coachpages(raw):
+    seasons = json.load(open('seasons.json', encoding='utf8'))
+    want = sorted({c[0] for r in seasons if len(r.get('co', [])) > 1 for c in r['co']})
+    out, missing = {}, []
+    for i in range(0, len(want), 25):
+        pending = set(want[i:i + 25])
+        tries = 0
+        while pending and tries < 4:
+            d = get(sorted(pending))
+            back = {}
+            for n in d['query'].get('normalized', []) + d['query'].get('redirects', []):
+                back[n['to']] = back.get(n['from'], n['from'])
+            for p in d['query']['pages']:
+                src = back.get(p['title'], p['title'])
+                if 'missing' in p or 'invalid' in p:
+                    missing.append(src)
+                    pending.discard(src)
+                elif 'revisions' in p:
+                    out[src] = p['revisions'][0]['slots']['main']['content']
+                    pending.discard(src)
+            tries += 1
+            time.sleep(3)
+        print(f'{min(i + 25, len(want))}/{len(want)}, {len(missing)} missing', flush=True)
+    json.dump(dict(pages=out, missing=missing), open(os.path.join(raw, 'wiki_coaches.json'), 'w', encoding='utf8'), ensure_ascii=False)
 
 
 def main(raw):
@@ -66,4 +139,4 @@ def main(raw):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    {'coaches': coaches, 'coachpages': coachpages}.get((sys.argv[2:] or [''])[0], main)(sys.argv[1])

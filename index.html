@@ -83,6 +83,7 @@ tr.sel{background:color-mix(in srgb,var(--acc) 18%,transparent)}
 .tip{position:absolute;pointer-events:none;background:var(--board);color:var(--bink);font-size:14px;line-height:1.35;padding:8px 10px;border-radius:6px;max-width:280px;box-shadow:0 6px 18px -8px #000;z-index:2}
 td.w{color:light-dark(#1d7a3e,#6fd394);font-weight:700}
 td.lo{color:light-dark(#b42318,#ff8a80);font-weight:700}
+.logo{height:1.1em;width:auto;vertical-align:-.18em;margin-right:.3em}.thead .logo,.nm .logo{height:1em;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .trophy{color:#c9a227}
 .pchk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink);margin:0;min-height:44px}
@@ -94,13 +95,13 @@ footer{color:var(--mute);font-size:13px}
 @media(max-width:760px){.pick,.teams,.grid2{grid-template-columns:minmax(0,1fr)}.vs{padding:0;text-align:center}.tm.b{grid-template-columns:minmax(0,1fr) auto;text-align:left}.tm.b .sc{order:0}.facts,.facts.six{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.efig{height:320px}}
 </style>
 <script>/* bump DATA_V whenever a .json data file changes, so browsers fetch the new copy */
-const DATA_V='20261209a';</script>
+const DATA_V='20261209b';</script>
 </head>
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap">
 <h1 id="h1">Any team, any season, one court</h1>
 <p class="lede" id="lede"></p>
-<nav class="tabs" aria-label="Views"><a href="#sim">Head to head</a><a href="#elo">Elo by team</a><a href="#team">Team history</a><a href="#season">Season</a><a href="#playoffs">Playoffs &amp; Finals</a><a href="#upsets">Upsets</a></nav>
+<nav class="tabs" aria-label="Views"><a href="#sim">Head to head</a><a href="#elo">Elo by team</a><a href="#team">Team history</a><a href="#season">Season</a><a href="#playoffs">Playoffs &amp; Finals</a><a href="#coaches">Coaches</a><a href="#upsets">Upsets</a></nav>
 </div></header>
 
 <main class="band" style="padding-top:0" id="vSim"><div class="wrap">
@@ -180,6 +181,18 @@ const DATA_V='20261209a';</script>
 <div class="card" style="margin-top:20px"><h2>Franchise playoff records</h2><p class="note" style="margin:0 0 8px">Today's franchises, all seasons under every name, ABA years included. Play-in games are not counted as playoff games.</p><div class="scroll"><table class="click" id="frTbl"></table></div></div>
 </div></main>
 
+<main class="band" style="padding-top:0" id="vCo" hidden><div class="wrap">
+<div class="ectl">
+  <div class="grow"><label for="cQ">Find a coach</label><input id="cQ" type="search" placeholder="Name" style="font:inherit;font-size:16px;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;width:100%"></div>
+  <div class="grow"><label for="cTeam">Team</label><select id="cTeam"><option value="">Any team</option></select></div>
+  <div class="sm"><label for="cMin">Seasons</label><select id="cMin"><option value="1">1+</option><option value="3" selected>3+</option><option value="5">5+</option><option value="10">10+</option></select></div>
+  <div><label>Sort</label><div class="seg" id="cSort"><button data-v="w" aria-pressed="true">Wins</button><button data-v="pct" aria-pressed="false">Win %</button><button data-v="ti" aria-pressed="false">Titles</button><button data-v="elo" aria-pressed="false">Avg Elo</button></div></div>
+</div>
+<section class="board" style="margin-top:16px" id="cBoard" hidden><div class="thead" id="cHead"></div><div class="facts six" id="cFacts"></div></section>
+<div class="card" style="margin-top:16px" id="cDet" hidden><h2>Season by season</h2><div class="scroll"><table class="click" id="cSeas"></table></div></div>
+<div class="card" style="margin-top:20px"><h2>Head coaches</h2><p class="note" style="margin:0 0 8px" id="cNote"></p><div class="scroll"><table class="click" id="cTbl"></table></div></div>
+</div></main>
+
 <main class="band" style="padding-top:0" id="vUp" hidden><div class="wrap">
 <div class="ectl">
   <div class="grow"><label for="uTeam">Team</label><select id="uTeam"><option value="">Any team</option></select></div>
@@ -192,14 +205,14 @@ const DATA_V='20261209a';</script>
 </div></main>
 
 <footer class="band"><div class="wrap">
-<p>Game results: 1946–47 to 2022–23 from FiveThirtyEight's <a href="https://github.com/fivethirtyeight/data/tree/master/nba-elo">NBA Elo data</a> (CC BY 4.0); 2023–24 on from the game logs in Wikipedia's team-season articles (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). Team names by season from Wikipedia. Elo, points ratings and simulations computed for this page. Not affiliated with the NBA. Companion to the <a href="https://zachzc3.github.io/nfl-cross-era-sim/">Cross-Era NFL Simulator</a> and the <a href="https://zachzc3.github.io/cfb-cross-era-sim/">Cross-Era College Football Simulator</a>.</p>
+<p>Game results: 1946–47 to 2022–23 from FiveThirtyEight's <a href="https://github.com/fivethirtyeight/data/tree/master/nba-elo">NBA Elo data</a> (CC BY 4.0); 2023–24 on from the game logs in Wikipedia's team-season articles (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). Team names and head coaches by season from Wikipedia. Elo, points ratings and simulations computed for this page. Not affiliated with the NBA. Companion to the <a href="https://zachzc3.github.io/nfl-cross-era-sim/">Cross-Era NFL Simulator</a> and the <a href="https://zachzc3.github.io/cfb-cross-era-sim/">Cross-Era College Football Simulator</a>.</p>
 </div></footer>
 
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 const J=f=>fetch(f+'?v='+DATA_V).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.json()});
-let G,S,C,T,M;               // games, seasons, champions, teams, meta
+let G,S,C,T,M,CO;               // games, seasons, champions, teams, meta
 const TM={}, SX={}, TG={}, YRS={};   // team by id; season row by id|year; game indices per team; seasons per team
 const fmt1=x=>(x>0?'+':'')+x.toFixed(1), pct=x=>(x*100).toFixed(x>.995||x<.005?1:0)+'%';
 const rec=r=>`${r.w}–${r.l}`;
@@ -207,10 +220,11 @@ const sl=y=>`${y-1}–${String(y).slice(2)}`;   // season label: 1996 -> 1995–
 const PO={p:'Play-in',q:'First round',s:'Conf. semifinals',c:'Conf. finals',f:'Finals'};
 const poName=(c,y,lg)=>y<1971||lg==='ABA'?({s:'Division semifinals',c:'Division finals',q:'First round',p:'Play-in',f:lg==='ABA'?'ABA Finals':'Finals'})[c]:PO[c];
 const tname=(id,y)=>{const t=TM[id];if(!t)return id;for(const [a,b,n] of t.names)if(y>=a&&y<=b)return n;return t.nm};
+const logo=id=>TM[id]&&TM[id].logo?`<img class="logo" src="${TM[id].logo}" alt="">`:'';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-Promise.all(['games.json','seasons.json','champions.json','teams.json','meta.json'].map(J)).then(([g,s,c,t,m])=>{
-  G=g;S=s;C=c;T=t;M=m;
+Promise.all(['games.json','seasons.json','champions.json','teams.json','meta.json','coaches.json'].map(J)).then(([g,s,c,t,m,co])=>{
+  G=g;S=s;C=c;T=t;M=m;CO=co;
   for(const x of T)TM[x.id]=x;
   for(const r of S){SX[r.id+'|'+r.s]=r;(YRS[r.id]=YRS[r.id]||[]).push(r.s)}
   G.forEach((x,i)=>{(TG[x[2]]=TG[x[2]]||[]).push(i);(TG[x[3]]=TG[x[3]]||[]).push(i)});
@@ -228,26 +242,27 @@ function setSeg(id,v){for(const x of $(id).children)x.setAttribute('aria-pressed
 function rangeOptions(a,b,from,to){const ys=[];for(let y=M.firstSeason;y<=M.lastSeason;y++)ys.push(y);for(const s of [a,b])s.innerHTML=ys.map(y=>`<option value="${y}">${sl(y)}</option>`).join('');a.value=from;b.value=Math.min(to,M.lastSeason)}
 
 /* ---------------- routing ---------------- */
-const VIEWS={sim:'vSim',elo:'vElo',team:'vTeam',season:'vSeason',playoffs:'vPO',upsets:'vUp'};
-const H1={sim:'Any team, any season, one court',elo:'Elo by team, every game since 1946',team:'Team history',season:'One season, game by game',playoffs:'Playoffs & Finals',upsets:'Biggest upsets'};
+const VIEWS={sim:'vSim',elo:'vElo',team:'vTeam',season:'vSeason',playoffs:'vPO',coaches:'vCo',upsets:'vUp'};
+const H1={sim:'Any team, any season, one court',elo:'Elo by team, every game since 1946',team:'Team history',season:'One season, game by game',playoffs:'Playoffs & Finals',coaches:'Head coaches',upsets:'Biggest upsets'};
 const LEDE={sim:'Pick two pro basketball team-seasons from 1946–47 to today and play the game 10,000 times. Ratings are built from every game score since the BAA tipped off in 1946, ABA included.',
 elo:'Up to three franchises, game by game, from their first season to the latest one.',
 team:'Every season a franchise has played, under every name it has had.',
 season:'Every game of one team-season, with the pregame Elo odds, and where it finished among the league.',
 playoffs:'Every BAA, NBA and ABA champion, and how each franchise has done in the playoffs.',
+coaches:'Every head coach since 1946, with records, titles and the Elo of the teams they led.',
 upsets:'The games Elo was surest about, and got wrong.'};
 function route(){
   const parts=location.hash.slice(1).split('/');let v=parts[0]||'sim';if(!VIEWS[v])v='sim';
   for(const [k,id] of Object.entries(VIEWS))$(id).hidden=k!==v;
   for(const a of document.querySelectorAll('.tabs a'))a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
   $('h1').textContent=H1[v];$('lede').textContent=LEDE[v];
-  ({sim:routeSim,elo:routeElo,team:routeTeam,season:routeSeason,playoffs:drawPO,upsets:drawUp})[v](parts.slice(1));
+  ({sim:routeSim,elo:routeElo,team:routeTeam,season:routeSeason,playoffs:drawPO,coaches:routeCo,upsets:drawUp})[v](parts.slice(1));
 }
 function go(h){if(location.hash==='#'+h)route();else location.hash=h}
 function init(){
   $('mK').textContent=`K = ${M.K} and ${M.HFA} Elo of home field`;$('mPer').textContent=M.perElo.toFixed(3);$('mSd').textContent=M.sd.toFixed(1);
   $('thru').textContent=`Data runs through games of ${new Date(M.lastDate+'T12:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}.`;
-  setupSim();setupElo();setupTeam();setupSeason();setupPO();setupUp();
+  setupSim();setupElo();setupTeam();setupSeason();setupPO();setupCo();setupUp();
   addEventListener('hashchange',route);route();
   addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(!$('vElo').hidden)drawElo();if(!$('vSim').hidden&&lastSim)drawHist(lastSim);if(!$('vUp').hidden)drawUpChart()},150)});
 }
@@ -303,7 +318,7 @@ function runSim(){
   const col=(id,alt)=>{const t=TM[id];return t?t.c1:alt};
   let cA=col(a.id,'#9e1b32'),cB=col(b.id,'#555');const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),dist=(p,q)=>Math.hypot(...rgb(p).map((v,i)=>v-rgb(q)[i]));if(dist(cA,cB)<110){const alt=TM[b.id]?.c2||'#555';cB=dist(cA,alt)>=110&&dist('#ffffff',alt)>150?alt:'#3d4249'}
   document.documentElement.style.setProperty('--a',cA);document.documentElement.style.setProperty('--b',cB);
-  $('yrA').textContent=sl(a.s)+' · '+a.lg;$('yrB').textContent=sl(b.s)+' · '+b.lg;$('nmA').textContent=a.nm;$('nmB').textContent=b.nm;
+  $('yrA').textContent=sl(a.s)+' · '+a.lg;$('yrB').textContent=sl(b.s)+' · '+b.lg;$('nmA').innerHTML=logo(a.id)+esc(a.nm);$('nmB').innerHTML=logo(b.id)+esc(b.nm);
   $('recA').textContent=`${rec(a)}${a.res?' · '+a.res:''} · Elo ${Math.round(a.eloEnd)}`;$('recB').textContent=`${rec(b)}${b.res?' · '+b.res:''} · Elo ${Math.round(b.eloEnd)}`;
   $('scA').textContent=Math.round(sa/N);$('scB').textContent=Math.round(sb/N);
   $('barA').style.cssText=`width:${pA*100}%;background:${cA}`;$('barB').style.cssText=`width:${(1-pA)*100}%;background:${cB}`;
@@ -312,7 +327,7 @@ function runSim(){
   $('fTotal').textContent=total.toFixed(1);$('fBlow').textContent=`${pct(blowA/N)} / ${pct(blowB/N)}`;$('fOT').textContent=pct(ot/N);
   $('board').hidden=$('detail').hidden=false;$('status').hidden=true;
   lastSim={margins,a,b,cA,cB};drawHist(lastSim);
-  const rows=[['League',x=>x.lg],['Record',rec],['Playoffs',x=>x.pw+x.pl?`${x.pw}–${x.pl}`:'—'],['Finish',x=>x.res||(x.s===M.lastSeason?'Season under way':'Missed playoffs')],['Points per game',x=>(x.pf/x.g).toFixed(1)],['Allowed per game',x=>(x.pa/x.g).toFixed(1)],['League average',x=>x.mu.toFixed(1)],['Offense',x=>fmt1(x.off)],['Defense',x=>fmt1(x.def)],['Net',x=>fmt1(x.off+x.def)],['Elo at end',x=>Math.round(x.eloEnd)],['Peak Elo',x=>Math.round(x.peak)]];
+  const rows=[['League',x=>x.lg],['Coach',x=>coachTxt(x)],['Record',rec],['Playoffs',x=>x.pw+x.pl?`${x.pw}–${x.pl}`:'—'],['Finish',x=>x.res||(x.s===M.lastSeason?'Season under way':'Missed playoffs')],['Points per game',x=>(x.pf/x.g).toFixed(1)],['Allowed per game',x=>(x.pa/x.g).toFixed(1)],['League average',x=>x.mu.toFixed(1)],['Offense',x=>fmt1(x.off)],['Defense',x=>fmt1(x.def)],['Net',x=>fmt1(x.off+x.def)],['Elo at end',x=>Math.round(x.eloEnd)],['Peak Elo',x=>Math.round(x.peak)]];
   $('tape').innerHTML=`<thead><tr><th></th><th>${sl(a.s)} ${esc(a.nm)}</th><th>${sl(b.s)} ${esc(b.nm)}</th></tr></thead><tbody>${rows.map(([k,f])=>`<tr><td>${k}</td><td>${f(a)}</td><td>${f(b)}</td></tr>`).join('')}</tbody>`;
 }
 function drawHist({margins,a,b,cA,cB}){
@@ -346,7 +361,7 @@ function eloGo(){go(`elo/${eTeams.join(',')}/${$('eFrom').value}-${$('eTo').valu
 function routeElo(p){
   if(p[0]!==undefined)eTeams=p[0].split(',').filter(x=>TG[x]).slice(0,3);
   if(p[1]){const [f,t]=p[1].split('-');$('eFrom').value=f;$('eTo').value=t}
-  $('chips').innerHTML=eTeams.map((t,i)=>`<span class="chip"><i style="background:${ECOL[i]}"></i>${esc(TM[t].nm)}<button data-id="${t}" aria-label="Remove ${esc(TM[t].nm)}">×</button></span>`).join('');
+  $('chips').innerHTML=eTeams.map((t,i)=>`<span class="chip"><i style="background:${ECOL[i]}"></i>${logo(t)}${esc(TM[t].nm)}<button data-id="${t}" aria-label="Remove ${esc(TM[t].nm)}">×</button></span>`).join('');
   drawElo();
 }
 function eloSeries(id,f,t){
@@ -392,9 +407,9 @@ function routeTeam(p){
   const ss=S.filter(r=>r.id===id);const sum=k=>ss.reduce((a,r)=>a+r[k],0);
   const titles=ss.filter(r=>r.champ),aba=titles.filter(r=>r.lg==='ABA').length,fin=C.filter(c=>c.lg!=='ABA'&&(c.w===id||c.l===id)).length;
   const best=ss.reduce((m,r)=>r.eloEnd>m.eloEnd?r:m);
-  $('hHead').innerHTML=`${esc(t.nm)}<small>${sl(t.first)} to ${t.active?'today':sl(t.last)}${t.names.length>1?' · also '+t.names.slice(0,-1).map(n=>esc(n[2])+' ('+sl(n[0])+(n[1]>n[0]?' to '+sl(n[1]):'')+')').join(', '):''}</small>`;
+  $('hHead').innerHTML=`${logo(id)}${esc(t.nm)}<small>${sl(t.first)} to ${t.active?'today':sl(t.last)}${t.names.length>1?' · also '+t.names.slice(0,-1).map(n=>esc(n[2])+' ('+sl(n[0])+(n[1]>n[0]?' to '+sl(n[1]):'')+')').join(', '):''}</small>`;
   $('hFacts').innerHTML=[[`${sum('w')}–${sum('l')}`,'Regular season'],[`${sum('pw')}–${sum('pl')}`,'Playoffs'],[titles.length-aba+(aba?` <small style="font-size:15px">+${aba} ABA</small>`:''),'League titles'],[fin,'NBA/BAA Finals played'],[`${sl(best.s)} · ${Math.round(best.eloEnd)}`,'Best season by Elo'],[ss.filter(r=>r.pw+r.pl).length,'Playoff seasons']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
-  $('hTbl').innerHTML=`<thead><tr><th>Season</th><th class="l">Name</th><th>Lg</th><th>Record</th><th>PF</th><th>PA</th><th>Off</th><th>Def</th><th>Elo start</th><th>Elo end</th><th class="l">Finish</th></tr></thead><tbody>${[...ss].reverse().map(r=>`<tr data-y="${r.s}"><td>${sl(r.s)}</td><td class="l">${esc(r.nm)}</td><td>${r.lg}</td><td>${rec(r)}</td><td>${r.pf}</td><td>${r.pa}</td><td>${fmt1(r.off)}</td><td>${fmt1(r.def)}</td><td>${Math.round(r.eloStart)}</td><td class="${r.eloEnd>r.eloStart?'w':'lo'}">${Math.round(r.eloEnd)}</td><td class="l">${r.champ?'<span class="trophy">🏆</span> ':''}${r.res}</td></tr>`).join('')}</tbody>`;
+  $('hTbl').innerHTML=`<thead><tr><th>Season</th><th class="l">Name</th><th class="l">Coach</th><th>Lg</th><th>Record</th><th>PF</th><th>PA</th><th>Off</th><th>Def</th><th>Elo start</th><th>Elo end</th><th class="l">Finish</th></tr></thead><tbody>${[...ss].reverse().map(r=>`<tr data-y="${r.s}"><td>${sl(r.s)}</td><td class="l">${esc(r.nm)}</td><td class="l">${coachTxt(r)}</td><td>${r.lg}</td><td>${rec(r)}</td><td>${r.pf}</td><td>${r.pa}</td><td>${fmt1(r.off)}</td><td>${fmt1(r.def)}</td><td>${Math.round(r.eloStart)}</td><td class="${r.eloEnd>r.eloStart?'w':'lo'}">${Math.round(r.eloEnd)}</td><td class="l">${r.champ?'<span class="trophy">🏆</span> ':''}${r.res}</td></tr>`).join('')}</tbody>`;
 }
 
 /* ---------------- season ---------------- */
@@ -411,7 +426,7 @@ function routeSeason(p){
   let id=TG[p[0]]?p[0]:($('sTeam').value||'BOS');$('sTeam').value=id;yearOptions($('sYear'),id);
   let y=+p[1];if(!SX[id+'|'+y])y=YRS[id][YRS[id].length-1];$('sYear').value=y;
   const r=SX[id+'|'+y],t=TM[id];document.documentElement.style.setProperty('--a',t.c1);
-  $('sHead').innerHTML=`${sl(y)} ${esc(r.nm)}<small>${r.lg}${r.res?' · '+r.res:''}${r.champ?' 🏆':''}</small>`;
+  $('sHead').innerHTML=`${logo(id)}${sl(y)} ${esc(r.nm)}<small>${r.lg}${r.res?' · '+r.res:''}${r.champ?' 🏆':''}${r.co&&r.co.length?' · Coach: '+coachTxt(r,'#c9a227'):''}</small>`;
   const rk=S.filter(x=>x.s===y).sort((a,b)=>b.eloEnd-a.eloEnd);
   $('sFacts').innerHTML=[[rec(r),'Regular season'],[r.pw+r.pl?`${r.pw}–${r.pl}`:'—','Playoffs'],[`${(r.pf/r.g).toFixed(1)} / ${(r.pa/r.g).toFixed(1)}`,'Points for / against per game'],[`${fmt1(r.off)} / ${fmt1(r.def)}`,'Offense / defense'],[`${Math.round(r.eloStart)} → ${Math.round(r.eloEnd)}`,'Elo, first game to last'],[`${rk.indexOf(r)+1} of ${rk.length}`,'Rank by end Elo']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
   $('sTbl').innerHTML=`<thead><tr><th>Date</th><th class="l">Opponent</th><th>Result</th><th>Win chance</th><th>Elo</th><th>Change</th></tr></thead><tbody>${TG[id].filter(i=>G[i][0]===y).map(i=>{const g=G[i],home=g[2]===id,opp=home?g[3]:g[2],my=home?g[4]:g[5],th=home?g[5]:g[4],p=home?g[12]:1-g[12],pre=home?g[8]:g[9],post=home?g[10]:g[11],res=my>th?'W':'L';
@@ -429,9 +444,42 @@ function drawPO(){
   if(by==='elo')rows=rows.sort((a,b)=>b.r.eloEnd-a.r.eloEnd);else rows=rows.reverse();
   $('poH').textContent=by==='elo'?'Champions ranked by Elo':'Every champion';
   const lgName=c=>`${c.lg} Finals`;
-  $('poTbl').innerHTML=`<thead><tr>${by==='elo'?'<th>#</th>':''}<th>Season</th><th class="l">Title</th><th class="l">Champion</th><th>Record</th><th class="l">Beat</th><th>Score</th><th>Elo</th></tr></thead><tbody>${rows.map((c,i)=>`<tr data-k="${c.w}|${c.s}">${by==='elo'?`<td>${i+1}</td>`:''}<td>${sl(c.s)}</td><td class="l">${lgName(c)}</td><td class="l"><span class="sw" style="background:${TM[c.w]?.c1||'#888'}"></span>${esc(tname(c.w,c.s))}</td><td>${rec(c.r)}${c.r.pw+c.r.pl?` (${c.r.pw}–${c.r.pl})`:''}</td><td class="l">${c.l?esc(tname(c.l,c.s)):'—'}</td><td>${c.sc||''}</td><td>${Math.round(c.r.eloEnd)}</td></tr>`).join('')}</tbody>`;
+  $('poTbl').innerHTML=`<thead><tr>${by==='elo'?'<th>#</th>':''}<th>Season</th><th class="l">Title</th><th class="l">Champion</th><th>Record</th><th class="l">Beat</th><th>Score</th><th>Elo</th></tr></thead><tbody>${rows.map((c,i)=>`<tr data-k="${c.w}|${c.s}">${by==='elo'?`<td>${i+1}</td>`:''}<td>${sl(c.s)}</td><td class="l">${lgName(c)}</td><td class="l">${logo(c.w)||`<span class="sw" style="background:${TM[c.w]?.c1||'#888'}"></span>`}${esc(tname(c.w,c.s))}</td><td>${rec(c.r)}${c.r.pw+c.r.pl?` (${c.r.pw}–${c.r.pl})`:''}</td><td class="l">${c.l?esc(tname(c.l,c.s)):'—'}</td><td>${c.sc||''}</td><td>${Math.round(c.r.eloEnd)}</td></tr>`).join('')}</tbody>`;
   const fr=T.filter(t=>t.active).map(t=>{const ss=S.filter(r=>r.id===t.id);return{t,pw:ss.reduce((a,r)=>a+r.pw,0),pl:ss.reduce((a,r)=>a+r.pl,0),app:ss.filter(r=>r.pw+r.pl).length,ti:C.filter(c=>c.lg!=='ABA'&&c.w===t.id).length,sb:C.filter(c=>c.lg==='ABA'&&c.w===t.id).length,sba:C.filter(c=>c.lg!=='ABA'&&(c.w===t.id||c.l===t.id)).length,last:Math.max(0,...ss.filter(r=>r.champ).map(r=>r.s))}}).sort((a,b)=>b.ti-a.ti||b.sba-a.sba||b.pw-a.pw);
-  $('frTbl').innerHTML=`<thead><tr><th>Franchise</th><th>NBA titles</th><th>Finals</th><th>ABA titles</th><th>Playoff seasons</th><th>Playoff record</th><th>Last title</th></tr></thead><tbody>${fr.map(x=>`<tr data-id="${x.t.id}"><td><span class="sw" style="background:${x.t.c1}"></span>${esc(x.t.nm)}</td><td>${x.ti}</td><td>${x.sba}</td><td>${x.sb||''}</td><td>${x.app}</td><td>${x.pw}–${x.pl}</td><td>${x.last?sl(x.last):'—'}</td></tr>`).join('')}</tbody>`;
+  $('frTbl').innerHTML=`<thead><tr><th>Franchise</th><th>NBA titles</th><th>Finals</th><th>ABA titles</th><th>Playoff seasons</th><th>Playoff record</th><th>Last title</th></tr></thead><tbody>${fr.map(x=>`<tr data-id="${x.t.id}"><td>${logo(x.t.id)||`<span class="sw" style="background:${x.t.c1}"></span>`}${esc(x.t.nm)}</td><td>${x.ti}</td><td>${x.sba}</td><td>${x.sb||''}</td><td>${x.app}</td><td>${x.pw}–${x.pl}</td><td>${x.last?sl(x.last):'—'}</td></tr>`).join('')}</tbody>`;
+}
+
+/* ---------------- coaches ---------------- */
+function coachTxt(r,col){if(!r.co||!r.co.length)return'—';return r.co.map(c=>`<a href="#coaches/${encodeURIComponent(c[0])}" onclick="event.stopPropagation()"${col?` style="color:${col}"`:''}>${esc(CO[c[0]]||c[0])}</a>${r.co.length>1&&c[1]!=null?` (${c[1]}–${c[2]})`:''}`).join(', ')}
+let COACH=null;
+function coachTable(){
+  if(COACH)return COACH;const by={};
+  for(const r of S){if(!r.co)continue;r.co.forEach((c,k)=>{const o=by[c[0]]=by[c[0]]||{id:c[0],nm:CO[c[0]]||c[0],ss:[],w:0,l:0,unk:0,pw:0,pl:0,ti:0,el:[],teams:new Set()};
+    o.ss.push(r);o.teams.add(r.id);if(c[1]!=null){o.w+=c[1];o.l+=c[2]}else o.unk++;
+    if(k===r.co.length-1){o.pw+=r.pw;o.pl+=r.pl;o.ti+=r.champ;if(r.g>=40)o.el.push(r.eloEnd)}})}
+  for(const o of Object.values(by)){o.n=new Set(o.ss.map(r=>r.s)).size;o.pct=o.w+o.l?o.w/(o.w+o.l):0;o.avg=o.el.length?o.el.reduce((a,b)=>a+b,0)/o.el.length:0;o.best=o.ss.filter(r=>r.g>=40).reduce((m,r)=>!m||r.eloEnd>m.eloEnd?r:m,null)}
+  return COACH=Object.values(by);
+}
+function setupCo(){
+  teamOptions($('cTeam'));seg('cSort',drawCo);for(const id of ['cTeam','cMin'])$(id).onchange=drawCo;$('cQ').oninput=drawCo;
+  $('cTbl').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr){go('coaches/'+encodeURIComponent(tr.dataset.id));scrollTo({top:0,behavior:'smooth'})}};
+  $('cSeas').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(tr){const [id,y]=tr.dataset.k.split('|');go(`season/${id}/${y}`)}};
+}
+function routeCo(p){
+  const id=p[0]?decodeURIComponent(p[0]):null,o=id&&coachTable().find(x=>x.id===id);
+  $('cBoard').hidden=$('cDet').hidden=!o;
+  if(o){const last=o.ss[o.ss.length-1];document.documentElement.style.setProperty('--a',TM[last.id]?.c1||'#555');
+    const yrs=o.ss.map(r=>r.s);$('cHead').innerHTML=`${esc(o.nm)}<small>${sl(Math.min(...yrs))} to ${sl(Math.max(...yrs))} · ${[...o.teams].map(t=>esc(TM[t]?.nm||t)).join(', ')}</small>`;
+    $('cFacts').innerHTML=[[`${o.w}–${o.l}`,'Regular season'+(o.unk?` (+${o.unk} split season${o.unk>1?'s':''})`:'')],[o.w+o.l?(o.pct).toFixed(3).replace(/^0/,''):'—','Win %'],[`${o.pw}–${o.pl}`,'Playoffs'],[o.ti,'Titles'],[o.n,'Seasons'],[o.best?`${sl(o.best.s)} · ${Math.round(o.best.eloEnd)}`:'—','Best team by Elo']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+    $('cSeas').innerHTML=`<thead><tr><th>Season</th><th class="l">Team</th><th>Lg</th><th>Record</th><th>Coach record</th><th>Elo end</th><th class="l">Finish</th></tr></thead><tbody>${o.ss.map(r=>{const c=r.co.find(x=>x[0]===o.id);return`<tr data-k="${r.id}|${r.s}"><td>${sl(r.s)}</td><td class="l"><span class="sw" style="background:${TM[r.id]?.c1||'#888'}"></span>${esc(r.nm)}</td><td>${r.lg}</td><td>${rec(r)}</td><td>${r.co.length>1?(c[1]!=null?c[1]+'–'+c[2]:'part'):rec(r)}</td><td>${Math.round(r.eloEnd)}</td><td class="l">${r.champ&&r.co.at(-1)[0]===o.id?'🏆 ':''}${r.co.at(-1)[0]===o.id?r.res:''}</td></tr>`}).join('')}</tbody>`}
+  drawCo();
+}
+function drawCo(){
+  const q=$('cQ').value.trim().toLowerCase(),tm=$('cTeam').value,mn=+$('cMin').value,by=segv('cSort');
+  let rows=coachTable().filter(o=>o.n>=mn&&(!q||o.nm.toLowerCase().includes(q))&&(!tm||o.teams.has(tm)));
+  const key={w:o=>o.w,pct:o=>o.w+o.l>=100?o.pct:-1,ti:o=>o.ti*1e4+o.w,elo:o=>o.avg};rows.sort((a,b)=>key[by](b)-key[by](a));
+  $('cNote').textContent=`${rows.length} coaches. Records are regular-season games; when a team changed coaches during a season, each gets the record Wikipedia gives, and playoffs, titles and the season's Elo go to the coach who finished it.${by==='pct'?' Win % needs 100 games.':''} Tap a coach for every season.`;
+  $('cTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Coach</th><th>Seasons</th><th class="l">Teams</th><th>Record</th><th>Win %</th><th>Playoffs</th><th>Titles</th><th>Avg end Elo</th></tr></thead><tbody>${rows.slice(0,200).map((o,i)=>`<tr data-id="${esc(o.id)}"><td>${i+1}</td><td class="l">${esc(o.nm)}</td><td>${o.n}</td><td class="l">${[...o.teams].map(t=>`<span class="sw" title="${esc(TM[t]?.nm||t)}" style="background:${TM[t]?.c1||'#888'}"></span>`).join('')}</td><td>${o.w}–${o.l}${o.unk?'*':''}</td><td>${o.w+o.l?o.pct.toFixed(3).replace(/^0/,''):'—'}</td><td>${o.pw}–${o.pl}</td><td>${o.ti?'🏆 '+o.ti:''}</td><td>${o.avg?Math.round(o.avg):'—'}</td></tr>`).join('')}</tbody>`;
 }
 
 /* ---------------- upsets ---------------- */

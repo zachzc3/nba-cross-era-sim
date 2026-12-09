@@ -12,6 +12,8 @@ Live: https://zachzc3.github.io/nba-cross-era-sim/
 - **Season** (`#season/BKN/1974`): every game with the pregame Elo win chance and the Elo change, plus that season's whole league ranked by Elo.
 - **Playoffs & Finals** (`#playoffs`): every BAA, NBA and ABA champion, sortable by the champion's Elo, and each franchise's titles, Finals and playoff record.
 - **Coaches** (`#coaches/Phil Jackson`): every head coach since 1946 with regular-season and playoff records, titles and the average Elo of the teams they finished seasons with; search, filter by team, and open any coach's season-by-season page. Coaches also appear on the Season and Team history pages and in the tale of the tape.
+- **Rivalries** (`#rivals/PHI/NYK`): any two franchises, every game they have played under every name: the all-time series, regular season and playoffs, playoff series and Finals meetings, current and longest streaks, decade-by-decade records, the biggest wins each way and the last 10 meetings. Below it, the 86 team pairs in KnowRivalry's NBA fan survey, ranked by their rivalry points, each with its all-time series.
+- **Rankings** (`#rankings/1977-2027`): today's 30 franchises ranked in twelve categories (win %, wins, NBA titles, Finals, playoff seasons, playoff wins, series won, .600 seasons, seasons and weeks ranked No. 1 by Elo, peak Elo, average end-of-season Elo) and by their average rank, for any span of seasons. The idea of an average rank across categories is Winsipedia's; every number is computed here from this site's own data, none taken from Winsipedia.
 - **Upsets** (`#upsets`): the 100 biggest upsets by the winner's pregame Elo chance, by team, span or playoffs only, and the share of games won by the Elo underdog each season.
 
 ## Leagues
@@ -27,6 +29,7 @@ Live: https://zachzc3.github.io/nba-cross-era-sim/
 | FiveThirtyEight, [`nbaallelo.csv`](https://github.com/fivethirtyeight/data/tree/master/nba-elo) | Which team codes belong to which franchise (`fran_id`) | CC BY 4.0 |
 | Wikipedia, team-season articles (for example *2024–25 Boston Celtics season*) | Game logs from 2023–24 on: date, opponent, home or road, score, playoff round | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Wikipedia, franchise articles | Franchise names by season | CC BY-SA 4.0 |
+| [KnowRivalry](https://knowrivalry.com/league/nba/) (UMass Amherst fan-rivalry survey), NBA team pages | Rivalry points: how many of 100 points each fan base gives each rival | CC BY-SA 4.0 ("Data are free for use by others with attribution") |
 | Wikipedia, team-season articles' infoboxes, and head coaches' articles | Head coach of every team-season; each coach's record when a team changed coaches mid-season | CC BY-SA 4.0 |
 
 FiveThirtyEight's data notes that its game information came from Basketball-Reference; FiveThirtyEight publishes the file under CC BY 4.0. 538's own Elo, CARM-Elo and RAPTOR columns are not read: Elo is computed here. No betting data is used. No openly licensed dataset of NBA results after June 2023 was found (NBA.com, ESPN and Basketball-Reference are not openly licensed), so 2023–24 onward comes from Wikipedia's game logs. Raw downloads live in `raw/` (git-ignored).
@@ -41,6 +44,7 @@ python -I scripts/fetch_wiki.py raw
 python -I scripts/build.py raw .
 python -I scripts/fetch_wiki.py raw coaches      # infoboxes of every team-season (needs seasons.json)
 python -I scripts/fetch_wiki.py raw coachpages   # articles of coaches who shared a season (needs coaches in seasons.json)
+python -I scripts/fetch_knowrivalry.py raw       # 30 KnowRivalry team pages, 2 seconds apart
 python -I scripts/build.py raw .
 ```
 
@@ -48,7 +52,7 @@ python -I scripts/build.py raw .
 
 **Logos.** None are included: team logos are trademarks and not openly licensed. The site shows `logos/<franchise id>.svg` (or `.png`, `.webp`) for any file placed there by the site owner, after a rebuild.
 
-`scripts/fetch_wiki.py` downloads the team-season articles' wikitext from the Wikipedia API (25 titles a request, one request at a time). `scripts/build.py` writes `coaches.json` (coach names), `games.json` (every game: season, date, home, away, scores, neutral, playoff round, both teams' Elo before and after, home win chance), `seasons.json` (every team-season), `champions.json`, `teams.json` and `meta.json`. `scripts/franchises.py` holds franchise names by season, team codes, colours and leagues. After changing any `.json` file, bump `DATA_V` near the top of `index.html`.
+`scripts/fetch_wiki.py` downloads the team-season articles' wikitext from the Wikipedia API (25 titles a request, one request at a time). `scripts/build.py` writes `coaches.json` (coach names), `rivals.json` (KnowRivalry pairs: team, rival, each fan base's points), `games.json` (every game: season, date, home, away, scores, neutral, playoff round, both teams' Elo before and after, home win chance), `seasons.json` (every team-season), `champions.json`, `teams.json` and `meta.json`. `scripts/franchises.py` holds franchise names by season, team codes, colours and leagues. After changing any `.json` file, bump `DATA_V` near the top of `index.html`.
 
 ## How the ratings are built
 
@@ -64,7 +68,7 @@ python -I scripts/build.py raw .
 1. **Coaching tree**: mentor and assistant links from coaches' Wikipedia articles, Elo change in each coach's first and last seasons.
 2. **Draft**: every pick from Wikipedia's yearly NBA draft articles, and how much each draft class moved its team's Elo.
 3. **Arenas and home-court advantage**: arenas by season from Wikipedia, home-court Elo by team, arena and era (altitude in Denver and Utah, the 2020 bubble), an arena map.
-4. **Rivalries**: series records, playoff meetings, streaks and upsets for the big rivalries (Celtics–Lakers, Knicks–Heat, Bulls–Pistons…).
+4. **Rivalries, more**: Elo-based "best game of the rivalry", the rivalry's Elo gap over time, and division rivalries.
 5. **Schedules**: strength of schedule from opponents' Elo; back-to-backs and rest.
 6. **Era adjustment**: an optional pace and scoring adjustment so a 1960s team and a 2020s team meet at a common pace.
 7. **ABA vs NBA**: how the ABA's four teams did against the NBA after 1976, as a check on how strong the ABA was.

@@ -398,6 +398,32 @@ def add_coaches(raw, seasons):
     return names
 
 
+def load_rivalry_points(raw):
+    """KnowRivalry fan survey (CC BY-SA): [[team, rival, team fans' points for rival, rival fans' points for team], ...]."""
+    folder = os.path.join(raw, 'knowrivalry')
+    if not os.path.isdir(folder):
+        print('no raw/knowrivalry: rivalry points left out')
+        return []
+    slug = {re.sub(r'[^a-z0-9]+', '-', n.lower()).strip('-'): fid for n, fid in WIKI_TEAMS.items()}
+    slug['okc-thunder'] = 'OKC'
+    pairs = {}
+    for f in glob.glob(os.path.join(folder, '*-*.html')):
+        team = slug.get(re.sub(r'-\d+$', '', os.path.basename(f)[:-5]))
+        if not team:
+            continue
+        t = open(f, encoding='utf8').read()
+        for rv, a, _, b in re.findall(r'href="/team/[a-z0-9-]+/rival/([a-z0-9-]+)-\d+/".*?team-a-pts">([\d.]+)<.*?'
+                                      r'total-pts">([\d.]+)<.*?team-b-pts">([\d.]+)<', t, flags=re.S):
+            r = slug.get(rv)
+            if r:
+                key = tuple(sorted((team, r)))
+                pts = (float(a), float(b)) if key[0] == team else (float(b), float(a))
+                pairs[key] = list(key) + list(pts)
+    out = sorted(pairs.values(), key=lambda x: -(x[2] + x[3]))
+    print(f'knowrivalry: {len(out)} team pairs')
+    return out
+
+
 def main(raw, out):
     g538 = load_538(raw)
     gw = load_wiki(raw)
@@ -510,6 +536,7 @@ def main(raw, out):
     w('teams.json', sorted(teams.values(), key=lambda e: (not e['active'], e['nm'])))
     w('meta.json', meta)
     w('coaches.json', coach_names)
+    w('rivals.json', load_rivalry_points(raw))
     print(f"{len(gout)} games, {len(seasons)} team-seasons, {len(champs)} champions, through {meta['lastDate']}")
     for c in champs:
         print(c['s'], c['lg'], c['w'], c['sc'], c['l'], end=' | ')

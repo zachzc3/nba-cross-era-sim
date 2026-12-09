@@ -128,6 +128,14 @@ def load_awards(raw):
         got = parse_all_nba(pages['All-NBA Team'], names, stats)
         stats['all-nba'] = len(got)
         out += got
+    if 'NBA All-Defensive Team' in pages:
+        got = parse_all_nba(pages['NBA All-Defensive Team'], names, stats, 'alld')
+        stats['all-defensive'] = len(got)
+        out += got
+    if 'ABA Rookie of the Year Award' in pages:
+        got = parse_aba_defense(pages['ABA Rookie of the Year Award'])
+        stats['aba all-defensive'] = len(got)
+        out += got
     if 'ABA Rookie of the Year Award' in pages:
         got = parse_all_aba(pages['ABA Rookie of the Year Award'], names, stats)
         stats['all-aba'] = len(got)
@@ -152,7 +160,7 @@ def team_id(cell, names):
     return ''
 
 
-def parse_all_nba(text, names, stats):
+def parse_all_nba(text, names, stats, prefix='alln'):
     """All-NBA Team article: per season, rows of [position] (player, team) x 2 or 3; season and position cells span rows."""
     out = []
     for tm in re.finditer(r'\n\{\|.*?\n\|\}', text, flags=re.S):
@@ -182,7 +190,7 @@ def parse_all_nba(text, names, stats):
                 fid = team_id(rest[k + 1], names)
                 if not fid:
                     stats['all-nba unknown team: ' + plain(rest[k + 1])[:40]] += 1
-                out.append([f'alln{k // 2 + 1}', season, nm, '' if link == nm else link, fid])
+                out.append([f'{prefix}{k // 2 + 1}', season, nm, '' if link == nm else link, fid])
     return out
 
 
@@ -210,3 +218,25 @@ def parse_all_aba(text, names, stats):
                 stats['all-aba unknown team: ' + tm_part.strip()] += 1
             out.append([f'alla{j // 5 + 1}', season, nm, '' if link == nm or '[[' not in val else link, fid])
     return out
+
+
+def parse_aba_defense(text):
+    """ABA awards article, All-Defensive Team section: one row per season of six names, teams not given."""
+    m = re.search(r'\n==+ *All-Defensive Team *==+', text)
+    t = re.search(r'\n\{\|.*?\n\|\}', text[m.end():], flags=re.S) if m else None
+    out = []
+    for row in re.split(r'\n\|-[^\n]*', t.group(0) if t else ''):
+        cs = cells_of(row)
+        if not cs or not re.search(r'\{\{\s*abay', cs[0][1], flags=re.I):
+            continue
+        season = season_of(cs[0][1], 'alldaba')
+        for attrs, val in cs[1:]:
+            if 'not selected' in val:
+                continue
+            nm, link, _ = player(val)
+            nm = re.sub(r'\s*\(\d+\)\s*$', '', nm.replace('*', '')).strip()
+            if re.search(r'[A-Za-z]', nm):
+                out.append(['abaalld', season, nm, '' if link == nm or '[[' not in val else link, ''])
+    return out
+
+

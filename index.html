@@ -96,7 +96,7 @@ footer{color:var(--mute);font-size:13px}
 @media(max-width:760px){.pick,.teams,.grid2{grid-template-columns:minmax(0,1fr)}.vs{padding:0;text-align:center}.tm.b{grid-template-columns:minmax(0,1fr) auto;text-align:left}.tm.b .sc{order:0}.facts,.facts.six{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.efig{height:320px}}
 </style>
 <script>/* bump DATA_V whenever a .json data file changes, so browsers fetch the new copy */
-const DATA_V='20261209f';</script>
+const DATA_V='20261209g';</script>
 </head>
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap">
@@ -243,7 +243,7 @@ const DATA_V='20261209f';</script>
 </div>
 <div class="presets" id="aPresets"></div>
 <section class="board" style="margin-top:16px"><div class="thead" id="aHead"></div><div class="facts six" id="aFacts"></div></section>
-<div class="card" style="margin-top:16px" id="aGridC" hidden><h2 id="aGridT">Teams by season</h2><p class="note" style="margin:0 0 8px">As Wikipedia lists them: two teams of five until 1987–88 (a tie could add a sixth), three from 1988–89, picked by position from 1955–56 to 2022–23 and without positions since. Tap a season for the full list. Bold: that season&#8217;s MVP.</p><div class="scroll"><table class="click" id="aGrid"></table></div></div>
+<div class="card" style="margin-top:16px" id="aGridC" hidden><h2 id="aGridT">Teams by season</h2><p class="note" style="margin:0 0 8px" id="aGridN"></p><div class="scroll"><table class="click" id="aGrid"></table></div></div>
 <div class="card" style="margin-top:16px"><h2 id="aTitle">Winners</h2><p class="note" style="margin:0 0 8px" id="aNote"></p><div class="scroll"><table class="click" id="aTbl"></table></div></div>
 <div class="grid2">
   <div class="card"><h2>Awards by franchise</h2><p class="note" style="margin:0 0 8px">Every name each franchise has had. Tap a franchise for its winners.</p><div class="scroll"><table class="click" id="aFr"></table></div></div>
@@ -310,7 +310,7 @@ playoffs:'Every BAA, NBA and ABA champion, and how each franchise has done in th
 coaches:'Every head coach since 1946, with records, titles and the Elo of the teams they led.',
 rivals:'Any two franchises, every game they have played: the all-time series, playoff meetings, streaks and blowouts.',
 rankings:'Today’s 30 franchises ranked in twelve categories, and by their average rank across them.',
-awards:'Every NBA and ABA season award (MVP, Finals MVP, Rookie, Defensive Player, Sixth Man, Most Improved, Coach of the Year and more) and every All-NBA and All-ABA team, with the winner’s team that season.',
+awards:'Every NBA and ABA season award (MVP, Finals MVP, Rookie, Defensive Player, Sixth Man, Most Improved, Coach of the Year and more) and every All-NBA, All-Defensive and All-ABA team, with the winner’s team that season.',
 draft:'Every BAA and NBA draft pick since 1947, by year and by franchise, with the players who became Hall of Famers, All-Stars and Rookies of the Year.',
 upsets:'The games Elo was surest about, and got wrong.'};
 function route(){
@@ -679,16 +679,16 @@ function drawDr(){
 let AW=null,AWP=null;
 const AWN={mvp:['Most Valuable Player','MVP'],fmvp:['Finals MVP','Finals MVP'],roy:['Rookie of the Year','ROY'],dpoy:['Defensive Player of the Year','DPOY'],'6moy':['Sixth Man of the Year','6MOY'],mip:['Most Improved Player','MIP'],clutch:['Clutch Player of the Year','Clutch'],coy:['Coach of the Year','COY'],eoy:['Executive of the Year','Exec'],ecfmvp:['East finals MVP (Larry Bird Trophy)','ECF MVP'],wcfmvp:['West finals MVP (Magic Johnson Trophy)','WCF MVP'],asmvp:['All-Star Game MVP','ASG MVP'],team:['Teammate of the Year','Teammate'],cit:['J. Walter Kennedy Citizenship Award','Citizenship'],
   abamvp:['ABA Most Valuable Player','ABA MVP'],abapmvp:['ABA Playoffs MVP','ABA PO MVP'],abaroy:['ABA Rookie of the Year','ABA ROY'],abacoy:['ABA Coach of the Year','ABA COY'],abaasmvp:['ABA All-Star Game MVP','ABA ASG MVP'],abaeoy:['ABA Executive of the Year','ABA Exec'],
-  allnba:['All-NBA Team (any)','All-NBA'],alln1:['All-NBA First Team','All-NBA 1st'],alln2:['All-NBA Second Team','All-NBA 2nd'],alln3:['All-NBA Third Team','All-NBA 3rd'],allaba:['All-ABA Team (any)','All-ABA'],alla1:['All-ABA First Team','All-ABA 1st'],alla2:['All-ABA Second Team','All-ABA 2nd']};
-const TEAMSEL={allnba:'alln',allaba:'alla'};
-const awIn=(x,k)=>k==='all'?!x[0].startsWith('all'):TEAMSEL[k]?x[0].startsWith(TEAMSEL[k]):x[0]===k;
+  allnba:['All-NBA Team (any)','All-NBA'],alln1:['All-NBA First Team','All-NBA 1st'],alln2:['All-NBA Second Team','All-NBA 2nd'],alln3:['All-NBA Third Team','All-NBA 3rd'],alldef:['All-Defensive Team (any)','All-Defensive'],alld1:['All-Defensive First Team','All-Def 1st'],alld2:['All-Defensive Second Team','All-Def 2nd'],abaalld:['ABA All-Defensive Team','ABA All-Def'],allaba:['All-ABA Team (any)','All-ABA'],alla1:['All-ABA First Team','All-ABA 1st'],alla2:['All-ABA Second Team','All-ABA 2nd']};
+const TEAMSEL={allnba:'alln',allaba:'alla',alldef:'alld',abaalld:'abaalld'};
+const awIn=(x,k)=>k==='all'?!/^(all|abaall)/.test(x[0]):TEAMSEL[k]?x[0].startsWith(TEAMSEL[k]):x[0]===k;
 const AWMAIN=['mvp','fmvp','roy','dpoy','6moy','mip','clutch','coy'];
 const ON_COURT=k=>!['coy','eoy','abacoy','abaeoy','team','cit'].includes(k);
 const awk=x=>'https://en.wikipedia.org/wiki/'+encodeURIComponent((x[3]||x[2]).replace(/ /g,'_'));
 function setupAw(){
   teamOptions($('aTeam'));
-  $('aAw').innerHTML='<option value="all">All awards</option><optgroup label="NBA">'+Object.entries(AWN).filter(([k])=>!k.startsWith('aba')&&!k.startsWith('all')).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')+'</optgroup><optgroup label="ABA (1967–76)">'+Object.entries(AWN).filter(([k])=>k.startsWith('aba')).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')+'</optgroup><optgroup label="All-League teams">'+Object.entries(AWN).filter(([k])=>k.startsWith('all')).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')+'</optgroup>';
-  $('aPresets').innerHTML=[...AWMAIN,'allnba'].map(k=>`<button data-v="${k}">${AWN[k][1]}</button>`).join('');
+  $('aAw').innerHTML='<option value="all">All awards</option><optgroup label="NBA">'+Object.entries(AWN).filter(([k])=>!k.startsWith('aba')&&!k.startsWith('all')).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')+'</optgroup><optgroup label="ABA (1967–76)">'+Object.entries(AWN).filter(([k])=>k.startsWith('aba')&&k!=='abaalld').map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')+'</optgroup><optgroup label="All-League teams">'+Object.entries(AWN).filter(([k])=>k.startsWith('all')||k==='abaalld').map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')+'</optgroup>';
+  $('aPresets').innerHTML=[...AWMAIN,'allnba','alldef'].map(k=>`<button data-v="${k}">${AWN[k][1]}</button>`).join('');
   const goAw=()=>go(`awards/${$('aAw').value}${$('aTeam').value?'/'+$('aTeam').value:''}`);
   $('aAw').onchange=$('aTeam').onchange=goAw;$('aQ').oninput=drawAw;
   $('aPresets').onclick=e=>{const b=e.target.closest('button');if(b)go(`awards/${b.dataset.v}${$('aTeam').value?'/'+$('aTeam').value:''}`)};
@@ -724,13 +724,13 @@ function drawAw(){
   $('aTbl').innerHTML=`<thead><tr><th>Season</th>${many?'<th class="l">Award</th>':''}<th class="l">Winner</th><th class="l">Team</th><th>Record</th><th>Elo end</th><th class="l">Finish</th></tr></thead><tbody>${rows.slice(0,lim).map(x=>{const r=SX[x[4]+'|'+x[1]],n=nth.get(x);return`<tr data-k="${x[4]}|${x[1]}"><td>${sl(x[1])}</td>${many?`<td class="l">${esc(AWN[x[0]][1])}</td>`:''}<td class="l"><a href="${awk(x)}" target="_blank" rel="noopener">${esc(x[2])}</a>${n>1?` <span class="hon">${n}${n===2?'nd':n===3?'rd':'th'}</span>`:''}</td><td class="l">${x[4]?(logo(x[4])||`<span class="sw" style="background:${TM[x[4]]?.c1||'#888'}"></span>`)+esc(tname(x[4],x[1])):''}</td><td>${r?rec(r):''}</td><td>${r?Math.round(r.eloEnd):''}</td><td class="l">${r?(r.champ?'🏆 ':'')+r.res:''}</td></tr>`}).join('')}</tbody>`;
   // season grid for the All-League teams
   $('aGridC').hidden=!TEAMSEL[k];
-  if(TEAMSEL[k]){const pre=TEAMSEL[k],nt=pre==='alln'?3:2,yrs=[...new Set(base.map(x=>x[1]))].sort((a,b)=>b-a),mvp=new Set(AW.filter(x=>x[0]==='mvp'||x[0]==='abamvp').map(x=>x[1]+'|'+x[2]));
-    $('aGridT').textContent=(pre==='alln'?'All-NBA':'All-ABA')+' teams by season';
-    $('aGrid').innerHTML=`<thead><tr><th>Season</th>${[1,2,3].slice(0,nt).map(i=>`<th class="l">${['First','Second','Third'][i-1]} team</th>`).join('')}</tr></thead><tbody>${yrs.map(y=>`<tr data-y="${y}"><td>${sl(y)}</td>${[1,2,3].slice(0,nt).map(i=>`<td class="l" style="min-width:220px">${base.filter(x=>x[1]===y&&x[0]===pre+i).map(x=>`<span title="${esc(tname(x[4],y))}"><span class="sw" style="background:${TM[x[4]]?.c1||'#888'}"></span>${mvp.has(y+'|'+x[2])?'<b>'+esc(x[2])+'</b>':esc(x[2])}</span>`).join('<br>')}</td>`).join('')}</tr>`).join('')}</tbody>`}
+  if(TEAMSEL[k]){const pre=TEAMSEL[k],nt=pre==='alln'?3:pre==='abaalld'?1:2,yrs=[...new Set(base.map(x=>x[1]))].sort((a,b)=>b-a),mvp=new Set(AW.filter(x=>pre==='alld'?x[0]==='dpoy':x[0]==='mvp'||x[0]==='abamvp').map(x=>x[1]+'|'+x[2]));
+    $('aGridT').textContent=({alln:'All-NBA',alla:'All-ABA',alld:'All-Defensive',abaalld:'ABA All-Defensive'})[pre]+' teams by season';$('aGridN').textContent=({alln:'As Wikipedia lists them: two teams of five until 1987–88 (a tie could add a sixth), three from 1988–89, picked by position from 1955–56 to 2022–23 and without positions since. Bold: that season’s MVP.',alla:'First and second teams as Wikipedia lists them. Bold: that season’s ABA MVP.',alld:'Two teams of five since 1968–69, as Wikipedia lists them; ties add a sixth. Bold: that season’s Defensive Player of the Year.',abaalld:'One team of five or six, 1972–73 to 1975–76. Wikipedia does not give the players’ teams.'})[pre];
+    $('aGrid').innerHTML=`<thead><tr><th>Season</th>${nt===1?'<th class="l">Team</th>':[1,2,3].slice(0,nt).map(i=>`<th class="l">${['First','Second','Third'][i-1]} team</th>`).join('')}</tr></thead><tbody>${yrs.map(y=>`<tr data-y="${y}"><td>${sl(y)}</td>${[1,2,3].slice(0,nt).map(i=>`<td class="l" style="min-width:220px">${base.filter(x=>x[1]===y&&x[0]===(nt===1?pre:pre+i)).map(x=>`<span title="${esc(tname(x[4],y))}"><span class="sw" style="background:${TM[x[4]]?.c1||'#888'}"></span>${mvp.has(y+'|'+x[2])?'<b>'+esc(x[2])+'</b>':esc(x[2])}</span>`).join('<br>')}</td>`).join('')}</tr>`).join('')}</tbody>`}
   // by franchise (main awards, every season)
-  const fb={};for(const x of AW){if(!x[4])continue;const o=fb[x[4]]=fb[x[4]]||{id:x[4],t:0};o[x[0]]=(o[x[0]]||0)+1;if(x[0].startsWith('alln'))o.allnba=(o.allnba||0)+1;if(x[0].startsWith('alla'))o.allaba=(o.allaba||0)+1;if(AWMAIN.includes(x[0]))o.t++}
+  const fb={};for(const x of AW){if(!x[4])continue;const o=fb[x[4]]=fb[x[4]]||{id:x[4],t:0};o[x[0]]=(o[x[0]]||0)+1;if(x[0].startsWith('alln'))o.allnba=(o.allnba||0)+1;if(x[0].startsWith('alla'))o.allaba=(o.allaba||0)+1;if(x[0].startsWith('alld'))o.alldef=(o.alldef||0)+1;if(AWMAIN.includes(x[0]))o.t++}
   const fl=Object.values(fb).filter(o=>o.t||o.allnba).sort((a,b)=>(b[all?'t':k]||0)-(a[all?'t':k]||0)||b.t-a.t);
-  $('aFr').innerHTML=`<thead><tr><th class="l">Franchise</th>${AWMAIN.map(a=>`<th>${AWN[a][1]}</th>`).join('')}<th>Total</th><th>All-NBA</th></tr></thead><tbody>${fl.map(o=>`<tr data-id="${o.id}"${o.id===tm?' style="font-weight:700"':''}><td class="l" style="white-space:nowrap">${logo(o.id)||`<span class="sw" style="background:${TM[o.id]?.c1||'#888'}"></span>`}${esc(short(o.id))}</td>${AWMAIN.map(a=>`<td>${o[a]||''}</td>`).join('')}<td><b>${o.t||''}</b></td><td>${o.allnba||''}</td></tr>`).join('')}</tbody>`;
+  $('aFr').innerHTML=`<thead><tr><th class="l">Franchise</th>${AWMAIN.map(a=>`<th>${AWN[a][1]}</th>`).join('')}<th>Total</th><th>All-NBA</th><th>All-Def</th></tr></thead><tbody>${fl.map(o=>`<tr data-id="${o.id}"${o.id===tm?' style="font-weight:700"':''}><td class="l" style="white-space:nowrap">${logo(o.id)||`<span class="sw" style="background:${TM[o.id]?.c1||'#888'}"></span>`}${esc(short(o.id))}</td>${AWMAIN.map(a=>`<td>${o[a]||''}</td>`).join('')}<td><b>${o.t||''}</b></td><td>${o.allnba||''}</td><td>${o.alldef||''}</td></tr>`).join('')}</tbody>`;
   // most honoured people, within the chosen award/team
   const pm={};for(const x of base){const o=pm[x[2]]=pm[x[2]]||{n:x[2],t:0,a:{}};o.t++;o.a[x[0]]=(o.a[x[0]]||0)+1}
   const pl=Object.values(pm).sort((a,b)=>b.t-a.t).slice(0,25);

@@ -149,6 +149,7 @@ AWARD_PAGES = [
     'Twyman–Stokes Teammate of the Year Award', 'J. Walter Kennedy Citizenship Award',
     'ABA Most Valuable Player Award', 'ABA Rookie of the Year Award', 'ABA Playoffs Most Valuable Player Award',
     'ABA Coach of the Year Award', 'NBA All-Star Game Kobe Bryant Most Valuable Player Award', 'All-NBA Team',
+    'NBA All-Defensive Team',
 ]
 
 

@@ -124,5 +124,89 @@ def load_awards(raw):
                     keep.append(g)
             stats[key] = len(keep)
             out += keep
+    if 'All-NBA Team' in pages:
+        got = parse_all_nba(pages['All-NBA Team'], names, stats)
+        stats['all-nba'] = len(got)
+        out += got
+    if 'ABA Rookie of the Year Award' in pages:
+        got = parse_all_aba(pages['ABA Rookie of the Year Award'], names, stats)
+        stats['all-aba'] = len(got)
+        out += got
     print('awards:', dict(stats))
+    return out
+
+
+POSITIONS = {'forward', 'center', 'guard', 'forwards', 'guards', 'centers'}
+
+
+def team_id(cell, names):
+    tc = re.split(r'<small|<ref|<br|\{\{(?:refn|efn|small)', cell, flags=re.I)[0]
+    for t in re.findall(r'\[\[([^|\]]+)', tc) or [plain(tc)]:
+        t = re.sub(r'\s*\(\d+\)\s*$', '', t.strip()).replace('–', '-')
+        t = re.sub(r'#.*$', '', t).strip()
+        if t.startswith('Baltimore Bullets (19'):
+            return 'BLB' if '(194' in t else 'WAS'
+        fid = names.get(t) or names.get(re.sub(r'\s*\(.*\)$', '', t))
+        if fid:
+            return fid
+    return ''
+
+
+def parse_all_nba(text, names, stats):
+    """All-NBA Team article: per season, rows of [position] (player, team) x 2 or 3; season and position cells span rows."""
+    out = []
+    for tm in re.finditer(r'\n\{\|.*?\n\|\}', text, flags=re.S):
+        tbl = tm.group(0)
+        if 'First team' not in tbl and 'First Team' not in tbl:
+            continue
+        season = None
+        for row in re.split(r'\n\|-[^\n]*', tbl):
+            if row.lstrip().startswith('!') or not re.search(r'\[\[', row):
+                continue
+            cs = cells_of(row.split('\n', 1)[1] if row.startswith('{|') else row)
+            rest = []
+            for attrs, val in cs:
+                if re.search(r'\{\{\s*nbay', val, flags=re.I):
+                    season = season_of(val, 'alln')
+                elif plain(val).strip().lower() in POSITIONS:
+                    continue
+                else:
+                    rest.append(val)
+            if season is None:
+                continue
+            for k in range(0, len(rest) - 1, 2):
+                nm, link, _ = player(rest[k])
+                nm = re.sub(r'\s*\(\d+\)$', '', nm).strip()
+                if not nm:
+                    continue
+                fid = team_id(rest[k + 1], names)
+                if not fid:
+                    stats['all-nba unknown team: ' + plain(rest[k + 1])[:40]] += 1
+                out.append([f'alln{k // 2 + 1}', season, nm, '' if link == nm else link, fid])
+    return out
+
+
+def parse_all_aba(text, names, stats):
+    """ABA awards article, All-ABA Team section: per season one row of ten 'Player, Team' cells (first team, then second)."""
+    i = text.find('All-ABA Team')
+    m = re.search(r'\n\{\|.*?\n\|\}', text[i:], flags=re.S) if i >= 0 else None
+    out = []
+    while m and 'First Team' not in m.group(0):
+        i += m.end()
+        m = re.search(r'\n\{\|.*?\n\|\}', text[i:], flags=re.S)
+    if not m:
+        return out
+    for row in re.split(r'\n\|-[^\n]*', m.group(0)):
+        cs = cells_of(row)
+        if not cs or not re.search(r'\{\{\s*abay', cs[0][1], flags=re.I):
+            continue
+        season = season_of(cs[0][1], 'alla')
+        for j, (attrs, val) in enumerate(cs[1:11]):
+            nm_part, _, tm_part = plain(val).rpartition(',')
+            nm, link, _ = player(val)
+            nm = re.sub(r'\s*\(\d+\)$', '', nm if '[[' in val else nm_part).strip()
+            fid = names.get(re.sub(r'\s*\((?:\d+|tie)\)\s*$', '', tm_part).strip(), '')
+            if not fid:
+                stats['all-aba unknown team: ' + tm_part.strip()] += 1
+            out.append([f'alla{j // 5 + 1}', season, nm, '' if link == nm or '[[' not in val else link, fid])
     return out

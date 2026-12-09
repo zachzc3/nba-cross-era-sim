@@ -15,7 +15,7 @@ Live: https://zachzc3.github.io/nba-cross-era-sim/
 - **Rivalries** (`#rivals/PHI/NYK`): any two franchises, every game they have played under every name: the all-time series, regular season and playoffs, playoff series and Finals meetings, current and longest streaks, decade-by-decade records, the biggest wins each way and the last 10 meetings. Below it, the 86 team pairs in KnowRivalry's NBA fan survey, ranked by their rivalry points, each with its all-time series.
 - **Rankings** (`#rankings/1977-2027`): today's 30 franchises ranked in twelve categories (win %, wins, NBA titles, Finals, playoff seasons, playoff wins, series won, .600 seasons, seasons and weeks ranked No. 1 by Elo, peak Elo, average end-of-season Elo) and by their average rank, for any span of seasons. The idea of an average rank across categories is Winsipedia's; every number is computed here from this site's own data, none taken from Winsipedia.
 - **Draft** (`#draft/1984`, `#draft/all/BOS`): every BAA and NBA draft pick since 1947 (7,530 of them), by year, franchise, round and honour (Hall of Fame, All-Star, All-NBA, Rookie of the Year, never played), with player names linking to Wikipedia. The 1971 hardship, 1975 supplemental and 1976 ABA dispersal drafts are kept apart from the regular draft. A franchise table counts each team's picks, No. 1 picks, Hall of Famers and the share of its first-round picks who became stars.
-- **Awards** (`#awards/mvp`, `#awards/all/CHI`): every winner of 20 season awards: NBA MVP, Finals MVP, Rookie, Defensive Player, Sixth Man, Most Improved, Clutch Player, Coach and Executive of the Year, conference finals MVPs, All-Star Game MVP, Teammate of the Year and the Citizenship Award, plus the ABA's MVP, Playoffs MVP, Rookie, Coach, Executive and All-Star Game MVP. Each winner is shown with their team that season (record, end-of-season Elo, finish), with tables of awards by franchise and the most-honoured people.
+- **Awards** (`#awards/mvp`, `#awards/all/CHI`): every winner of 20 season awards: NBA MVP, Finals MVP, Rookie, Defensive Player, Sixth Man, Most Improved, Clutch Player, Coach and Executive of the Year, conference finals MVPs, All-Star Game MVP, Teammate of the Year and the Citizenship Award, plus the ABA's MVP, Playoffs MVP, Rookie, Coach, Executive and All-Star Game MVP. Every All-NBA Team since 1946–47 (991 selections) and All-ABA Team (90), with a season-by-season grid of the teams and counts of selections by player and franchise. Each winner is shown with their team that season (record, end-of-season Elo, finish), with tables of awards by franchise and the most-honoured people.
 - **Upsets** (`#upsets`): the 100 biggest upsets by the winner's pregame Elo chance, by team, span or playoffs only, and the share of games won by the Elo underdog each season.
 
 ## Leagues
@@ -33,7 +33,7 @@ Live: https://zachzc3.github.io/nba-cross-era-sim/
 | Wikipedia, franchise articles | Franchise names by season | CC BY-SA 4.0 |
 | [KnowRivalry](https://knowrivalry.com/league/nba/) (UMass Amherst fan-rivalry survey), NBA team pages | Rivalry points: how many of 100 points each fan base gives each rival | CC BY-SA 4.0 ("Data are free for use by others with attribution") |
 | Wikipedia, the yearly "BAA draft" and "NBA draft" articles | Every pick: round, number, player, position, team, school, and the honours each article's key marks | CC BY-SA 4.0 |
-| Wikipedia, the award articles ("NBA Most Valuable Player Award" and so on, and "ABA awards and honors") | Winner, season and team of each award | CC BY-SA 4.0 |
+| Wikipedia, the award articles ("NBA Most Valuable Player Award" and so on, "All-NBA Team", and "ABA awards and honors") | Winner, season and team of each award and All-NBA / All-ABA selection | CC BY-SA 4.0 |
 | Wikipedia, team-season articles' infoboxes, and head coaches' articles | Head coach of every team-season; each coach's record when a team changed coaches mid-season | CC BY-SA 4.0 |
 
 FiveThirtyEight's data notes that its game information came from Basketball-Reference; FiveThirtyEight publishes the file under CC BY 4.0. 538's own Elo, CARM-Elo and RAPTOR columns are not read: Elo is computed here. No betting data is used. No openly licensed dataset of NBA results after June 2023 was found (NBA.com, ESPN and Basketball-Reference are not openly licensed), so 2023–24 onward comes from Wikipedia's game logs. Raw downloads live in `raw/` (git-ignored).
@@ -50,7 +50,7 @@ python -I scripts/fetch_wiki.py raw coaches      # infoboxes of every team-seaso
 python -I scripts/fetch_wiki.py raw coachpages   # articles of coaches who shared a season (needs coaches in seasons.json)
 python -I scripts/fetch_knowrivalry.py raw       # 30 KnowRivalry team pages, 2 seconds apart
 python -I scripts/fetch_wiki.py raw drafts       # 80 draft articles into raw/wiki_drafts.json
-python -I scripts/fetch_wiki.py raw awards       # 19 award articles into raw/wiki_awards.json
+python -I scripts/fetch_wiki.py raw awards       # 20 award articles into raw/wiki_awards.json
 python -I scripts/build.py raw .
 ```
 

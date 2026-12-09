@@ -148,7 +148,7 @@ AWARD_PAGES = [
     'Larry Bird Trophy', 'Magic Johnson Trophy', 'NBA Cup Most Valuable Player',
     'Twyman–Stokes Teammate of the Year Award', 'J. Walter Kennedy Citizenship Award',
     'ABA Most Valuable Player Award', 'ABA Rookie of the Year Award', 'ABA Playoffs Most Valuable Player Award',
-    'ABA Coach of the Year Award', 'NBA All-Star Game Kobe Bryant Most Valuable Player Award',
+    'ABA Coach of the Year Award', 'NBA All-Star Game Kobe Bryant Most Valuable Player Award', 'All-NBA Team',
 ]
 
 

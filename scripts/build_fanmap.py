@@ -41,7 +41,7 @@ site, topo_p, pop_p, wiki_p, births_p = sys.argv[1:6]
 D, K, FLOOR, SB = 100.0, 2.4, 20.0, 0.25
 OUT, NEAR = 0.5, (50.0, 140.0)
 D2, R2, K2 = 800.0, 3.0, 1.5
-LAM0, LAMLO, LAMHI = 0.15, 0.06, 0.80
+LAM0, LAMLO, LAMHI = 0.15, 0.06, 0.66
 HL = 15.0
 KEEP, ADOPT = 0.5, 0.5
 RAPTORS = 0.35
@@ -54,10 +54,13 @@ GLOB = (1980, 2020, 0.08, 0.22)     # globalization: LAM0 runs from GLOB[2] in G
 LR = 0.25                           # how much recent winning makes a following national (the bandwagon)
 RW = (5, 2, 1)                      # weights of this season and the two before in recent winning
 WM, WL, WR = 1.5, 1.0, 2.0          # by season: weights of market, legacy, recent winning
-TW, TM_, TL, TR, TS = 1.5, 1.0, 1.0, 1.5, 0.75   # today: pageviews, market, legacy, recent winning, stars
+TW, TM_, TL, TR, TS = 4.0, 0.5, 2.0, 1.0, 0.4   # today: pageviews, market, legacy, recent winning, stars
+TSTARHL, TRW = 8.0, (5, 2, 1)       # today: how fast stars fade, and the recent-winning weights
+TLR = 0.25                          # today: how much recent winning makes a following national
 for _k in ('D', 'K', 'FLOOR', 'SB', 'OUT', 'D2', 'R2', 'K2', 'LAMLO', 'LAMHI', 'HL', 'KEEP', 'ADOPT', 'RAPTORS', 'STARHL', 'WS', 'WSN',
-           'WM', 'WL', 'WR', 'LR', 'TOPN', 'GFIX', 'TW', 'TM_', 'TL', 'TR', 'TS'):   # FM_<name>=value overrides, for tuning
+           'WM', 'WL', 'WR', 'LR', 'TOPN', 'GFIX', 'TSTARHL', 'TLR', 'TW', 'TM_', 'TL', 'TR', 'TS'):   # FM_<name>=value overrides, for tuning
     if os.environ.get('FM_' + _k): globals()[_k] = float(os.environ['FM_' + _k])
+if os.environ.get('FM_TRW'): TRW = tuple(float(x) for x in os.environ['FM_TRW'].split(','))
 if os.environ.get('FM_RW'): RW = tuple(float(x) for x in os.environ['FM_RW'].split(','))
 if os.environ.get('FM_GLOB'): GLOB = tuple(float(x) for x in os.environ['FM_GLOB'].split(','))
 def lam0(y): return GLOB[2] + (GLOB[3] - GLOB[2]) * min(1.0, max(0.0, (y - GLOB[0]) / (GLOB[1] - GLOB[0])))
@@ -164,8 +167,12 @@ def q_recent(r):
 
 # CHECK (not an input): Google Trends search interest by state for the 30 team topics, in 2008-09, 2011-12, 2015-16 and
 # Dec 2025-Nov 2026, each state's top four teams. These settings (LR, LAMHI, WR, RW, TOPN, TR, TW) cut the gap from 1.04
-# to 0.89 and match the state leader in 40, 38, 25 and 29 of 49 states. Search runs hotter for the season's big story (the
+# to 0.88 and match the state leader in 38, 37, 25 and 26 of 49 states. Search runs hotter for the season's big story (the
 # 73-9 Warriors top 37 states in 2015-16) than fandom does, so the model is left short of it on purpose.
+# CHECK 2 (not an input), today's map only: subreddit sizes of the 30 teams (Dec 2026; the Raptors left out, their readers
+# are mostly Canadian). Members rarely leave, so they show a following built over years, where Trends shows this season's
+# buzz. Today's weights (TW, TM_, TL, TR, TS) were set between the two: correlation with subreddit size 0.69 -> 0.78,
+# Trends gap 0.198 -> 0.20.
 # star power: NBA is player-led. Each player's fame is his MVPs (4), Finals MVPs (2) and All-NBA teams (3, 2, 1), every
 # season counting half after STARHL seasons; it counts for the team he plays for that season (known from his honours that
 # season, or between two honours with the same team), so LeBron's following goes to Miami in 2011 and back in 2015.
@@ -182,10 +189,11 @@ for nm, ys in PTEAM.items():                        # fill gaps between two hono
     for a, b in zip(s_, s_[1:]):
         if ys[a] == ys[b]:
             for y in range(a + 1, b): ys[y] = ys[a]
+LASTS = max(r['s'] for r in S)
 def star(tid, y):
     tot = 0.0
     for nm, ys in PTEAM.items():
-        if ys.get(y) == tid:
+        if (ys.get(y) if y < LASTS else ys.get(y, ys.get(y - 1))) == tid:   # season in progress: no honours yet, so last season's team
             tot += sum(p * 0.5 ** ((y - s) / STARHL) for s, p in HON.get(nm, {}).items() if s <= y)
     return tot
 
@@ -226,7 +234,7 @@ def model(teams, today, y):
         zW = z(lv)
         sl = np.polyfit(lm, lv, 1); resid = z(lv - np.polyval(sl, lm))
         lix = (TW * zW + TM_ * zM + TL * zL + TR * zR + TS * zS) / (TW + TM_ + TL + TR + TS)
-        lam = np.clip(lam0(y) + 0.08 * resid + LR * zR + 0.04 * zL + WSN * zS, LAMLO, hi)
+        lam = np.clip(lam0(y) + 0.08 * resid + TLR * zR + 0.04 * zL + WSN * zS, LAMLO, hi)
     else:
         lix = (WM * zM + WL * zL + WR * zR + WS * zS) / (WM + WL + WR + WS)
         lam = np.clip(lam0(y) + LR * zR + 0.05 * zL + WSN * zS, LAMLO, hi)
@@ -298,6 +306,7 @@ for y in range(FIRST, last + 1):
     if y % 5 == 0 or y in (1998, 2012, 2013) or y == last: print(y, 'G', round(G, 2), ', '.join(f'{r[0]} {r[1]}%/{r[2]}' for r in top))
 
 # ---- today, with pageviews
+STARHL, RW = TSTARHL, TRW                          # today's map remembers differently
 teams = teams_of(last)
 F2, size, lam, G = model(teams, True, last)
 sh, order, lead, marg = summary(F2)

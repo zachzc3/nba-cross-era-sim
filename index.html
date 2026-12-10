@@ -96,13 +96,13 @@ footer{color:var(--mute);font-size:13px}
 @media(max-width:760px){.pick,.teams,.grid2{grid-template-columns:minmax(0,1fr)}.vs{padding:0;text-align:center}.tm.b{grid-template-columns:minmax(0,1fr) auto;text-align:left}.tm.b .sc{order:0}.facts,.facts.six{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.efig{height:320px}}
 </style>
 <script>/* bump DATA_V whenever a .json data file changes, so browsers fetch the new copy */
-const DATA_V='20261209g';</script>
+const DATA_V='20261210a';</script>
 </head>
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap">
 <h1 id="h1">Any team, any season, one court</h1>
 <p class="lede" id="lede"></p>
-<nav class="tabs" aria-label="Views"><a href="#sim">Head to head</a><a href="#elo">Elo by team</a><a href="#team">Team history</a><a href="#season">Season</a><a href="#playoffs">Playoffs &amp; Finals</a><a href="#coaches">Coaches</a><a href="#rivals">Rivalries</a><a href="#rankings">Rankings</a><a href="#draft">Draft</a><a href="#awards">Awards</a><a href="#upsets">Upsets</a></nav>
+<nav class="tabs" aria-label="Views"><a href="#sim">Head to head</a><a href="#elo">Elo by team</a><a href="#team">Team history</a><a href="#season">Season</a><a href="#playoffs">Playoffs &amp; Finals</a><a href="#coaches">Coaches</a><a href="#rivals">Rivalries</a><a href="#rankings">Rankings</a><a href="#draft">Draft</a><a href="#awards">Awards</a><a href="#fans">Fan map</a><a href="#upsets">Upsets</a></nav>
 </div></header>
 
 <main class="band" style="padding-top:0" id="vSim"><div class="wrap">
@@ -251,6 +251,23 @@ const DATA_V='20261209g';</script>
 </div>
 </div></main>
 
+<main class="band" style="padding-top:0" id="vFm" hidden><div class="wrap">
+<div class="ectl" style="align-items:flex-end">
+  <div><label>Map</label><div class="seg" id="fmMode"><button data-v="today" aria-pressed="true">Today</button><button data-v="hist" aria-pressed="false">Season by season</button></div></div>
+  <div id="fmVw"><label>Show</label><div class="seg" id="fmV"><button data-v="lead" aria-pressed="true">Who leads each county</button><button data-v="team" aria-pressed="false">One team’s fans</button></div></div>
+  <div class="grow" id="fmTw"><label for="fmT">Team</label><select id="fmT"></select></div>
+  <label class="pchk" id="fmFadeW"><input type="checkbox" id="fmFade" checked> Fade close races</label>
+</div>
+<div class="ectl" id="fmYw" style="display:none;margin-top:10px;align-items:center">
+  <button id="fmPlay" style="min-width:90px">▶ Play</button>
+  <div class="grow"><label for="fmY">Season <b id="fmYl"></b></label><input type="range" id="fmY" style="width:100%"></div>
+</div>
+<div class="card" style="margin-top:16px"><h2 id="fmH">Fan map</h2><p class="note" id="fmNote" style="margin:0 0 8px">Loading the county map…</p>
+  <div class="fig" id="fmFig" style="min-height:0"><svg id="fmSvg" role="img" aria-label="Map of the United States by county, colored by the NBA team estimated to have the most fans" style="position:static;display:block;width:100%"></svg><div class="tip" id="fmTip" hidden></div></div>
+  <div class="scroll" style="max-height:460px;overflow-y:auto;margin-top:12px"><table class="click" id="fmTbl"></table></div>
+  <p class="note" id="fmAbout" style="margin-top:10px"></p></div>
+</div></main>
+
 <main class="band" style="padding-top:0" id="vUp" hidden><div class="wrap">
 <div class="ectl">
   <div class="grow"><label for="uTeam">Team</label><select id="uTeam"><option value="">Any team</option></select></div>
@@ -263,7 +280,7 @@ const DATA_V='20261209g';</script>
 </div></main>
 
 <footer class="band"><div class="wrap">
-<p>Game results: 1946–47 to 2022–23 from FiveThirtyEight's <a href="https://github.com/fivethirtyeight/data/tree/master/nba-elo">NBA Elo data</a> (CC BY 4.0); 2023–24 on from the game logs in Wikipedia's team-season articles (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). Team names and head coaches by season from Wikipedia. Draft picks from Wikipedia's yearly BAA and NBA draft articles, and award winners from its award articles. Fan rivalry points from <a href="https://knowrivalry.com/league/nba/">KnowRivalry</a> (UMass Amherst; CC BY-SA). Elo, points ratings and simulations computed for this page. Not affiliated with the NBA. Companion to the <a href="https://zachzc3.github.io/nfl-cross-era-sim/">Cross-Era NFL Simulator</a> and the <a href="https://zachzc3.github.io/cfb-cross-era-sim/">Cross-Era College Football Simulator</a>.</p>
+<p>Game results: 1946–47 to 2022–23 from FiveThirtyEight's <a href="https://github.com/fivethirtyeight/data/tree/master/nba-elo">NBA Elo data</a> (CC BY 4.0); 2023–24 on from the game logs in Wikipedia's team-season articles (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). Team names and head coaches by season from Wikipedia. Fan map: a model built from Census county populations and birthplaces (public domain), us-atlas county shapes (ISC) and Wikipedia pageviews (Wikimedia, CC0). Draft picks from Wikipedia's yearly BAA and NBA draft articles, and award winners from its award articles. Fan rivalry points from <a href="https://knowrivalry.com/league/nba/">KnowRivalry</a> (UMass Amherst; CC BY-SA). Elo, points ratings and simulations computed for this page. Not affiliated with the NBA. Companion to the <a href="https://zachzc3.github.io/nfl-cross-era-sim/">Cross-Era NFL Simulator</a> and the <a href="https://zachzc3.github.io/cfb-cross-era-sim/">Cross-Era College Football Simulator</a>.</p>
 </div></footer>
 
 <script>
@@ -300,8 +317,8 @@ function setSeg(id,v){for(const x of $(id).children)x.setAttribute('aria-pressed
 function rangeOptions(a,b,from,to){const ys=[];for(let y=M.firstSeason;y<=M.lastSeason;y++)ys.push(y);for(const s of [a,b])s.innerHTML=ys.map(y=>`<option value="${y}">${sl(y)}</option>`).join('');a.value=from;b.value=Math.min(to,M.lastSeason)}
 
 /* ---------------- routing ---------------- */
-const VIEWS={sim:'vSim',elo:'vElo',team:'vTeam',season:'vSeason',playoffs:'vPO',coaches:'vCo',rivals:'vRv',rankings:'vRk',draft:'vDr',awards:'vAw',upsets:'vUp'};
-const H1={sim:'Any team, any season, one court',elo:'Elo by team, every game since 1946',team:'Team history',season:'One season, game by game',playoffs:'Playoffs & Finals',coaches:'Head coaches',rivals:'Rivalries, all-time head to head',rankings:'All-time franchise rankings',draft:'The draft, every pick since 1947',awards:'Awards, every winner',upsets:'Biggest upsets'};
+const VIEWS={sim:'vSim',elo:'vElo',team:'vTeam',season:'vSeason',playoffs:'vPO',coaches:'vCo',rivals:'vRv',rankings:'vRk',draft:'vDr',awards:'vAw',fans:'vFm',upsets:'vUp'};
+const H1={sim:'Any team, any season, one court',elo:'Elo by team, every game since 1946',team:'Team history',season:'One season, game by game',playoffs:'Playoffs & Finals',coaches:'Head coaches',rivals:'Rivalries, all-time head to head',rankings:'All-time franchise rankings',draft:'The draft, every pick since 1947',awards:'Awards, every winner',fans:'Fan map: who roots for whom, county by county',upsets:'Biggest upsets'};
 const LEDE={sim:'Pick two pro basketball team-seasons from 1946–47 to today and play the game 10,000 times. Ratings are built from every game score since the BAA tipped off in 1946, ABA included.',
 elo:'Up to three franchises, game by game, from their first season to the latest one.',
 team:'Every season a franchise has played, under every name it has had.',
@@ -310,6 +327,7 @@ playoffs:'Every BAA, NBA and ABA champion, and how each franchise has done in th
 coaches:'Every head coach since 1946, with records, titles and the Elo of the teams they led.',
 rivals:'Any two franchises, every game they have played: the all-time series, playoff meetings, streaks and blowouts.',
 rankings:'Today’s 30 franchises ranked in twelve categories, and by their average rank across them.',
+fans:'A model, not a survey: each county split among NBA teams by distance, market, history and recent winning, today and for every season since the 1976 merger, so you can watch bandwagons come and go.',
 awards:'Every NBA and ABA season award (MVP, Finals MVP, Rookie, Defensive Player, Sixth Man, Most Improved, Coach of the Year and more) and every All-NBA, All-Defensive and All-ABA team, with the winner’s team that season.',
 draft:'Every BAA and NBA draft pick since 1947, by year and by franchise, with the players who became Hall of Famers, All-Stars and Rookies of the Year.',
 upsets:'The games Elo was surest about, and got wrong.'};
@@ -318,15 +336,15 @@ function route(){
   for(const [k,id] of Object.entries(VIEWS))$(id).hidden=k!==v;
   for(const a of document.querySelectorAll('.tabs a'))a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
   $('h1').textContent=H1[v];$('lede').textContent=LEDE[v];
-  ({sim:routeSim,elo:routeElo,team:routeTeam,season:routeSeason,playoffs:drawPO,coaches:routeCo,rivals:routeRv,rankings:routeRk,draft:routeDr,awards:routeAw,upsets:drawUp})[v](parts.slice(1));
+  ({sim:routeSim,elo:routeElo,team:routeTeam,season:routeSeason,playoffs:drawPO,coaches:routeCo,rivals:routeRv,rankings:routeRk,draft:routeDr,awards:routeAw,fans:routeFm,upsets:drawUp})[v](parts.slice(1));
 }
 function go(h){if(location.hash==='#'+h)route();else location.hash=h}
 function init(){
   $('mK').textContent=`K = ${M.K} and ${M.HFA} Elo of home field`;$('mPer').textContent=M.perElo.toFixed(3);$('mSd').textContent=M.sd.toFixed(1);
   $('thru').textContent=`Data runs through games of ${new Date(M.lastDate+'T12:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}.`;
-  setupSim();setupElo();setupTeam();setupSeason();setupPO();setupCo();setupRv();setupRk();setupDr();setupAw();setupUp();
+  setupSim();setupElo();setupTeam();setupSeason();setupPO();setupCo();setupRv();setupRk();setupDr();setupAw();setupFm();setupUp();
   addEventListener('hashchange',route);route();
-  addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(!$('vElo').hidden)drawElo();if(!$('vSim').hidden&&lastSim)drawHist(lastSim);if(!$('vUp').hidden)drawUpChart()},150)});
+  addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(!$('vElo').hidden)drawElo();if(!$('vSim').hidden&&lastSim)drawHist(lastSim);if(!$('vUp').hidden)drawUpChart();if(!$('vFm').hidden)drawFm()},150)});
 }
 
 /* ---------------- head to head ---------------- */
@@ -736,6 +754,91 @@ function drawAw(){
   const pl=Object.values(pm).sort((a,b)=>b.t-a.t).slice(0,25);
   $('aPNote').textContent=`${all?'All individual awards':AWN[k][0]}${tm?', with the '+short(tm):''}. Tap a name for every award they won.`;
   $('aPpl').innerHTML=`<thead><tr><th>#</th><th class="l">Name</th><th>${TEAMSEL[k]?'Times':'Wins'}</th><th class="l">Awards</th></tr></thead><tbody>${pl.map((o,i)=>`<tr data-n="${esc(o.n)}"><td>${i+1}</td><td class="l">${esc(o.n)}</td><td><b>${o.t}</b></td><td class="l">${Object.entries(o.a).sort((a,b)=>Object.keys(AWN).indexOf(a[0])-Object.keys(AWN).indexOf(b[0])).map(([a,c])=>`${esc(AWN[a][1])}${c>1?' ×'+c:''}`).join(', ')}</td></tr>`).join('')}</tbody>`;
+}
+
+/* ---------------- fan map: a model, not a survey (scripts/build_fanmap.py) ----------------
+   fanmap.json (today): teams [id, name, color, popularity x100, fan share %, counties led, people led, national %, Wikipedia views a year];
+   c {fips: [population, [[team index, share %], ...]]}. fanhist.json: f (county order), pop, y {season: {t: [[id, share %, led,
+   people led, national %]], l: two characters per county: leader index chr(48+i), lead over second in 5-point steps}}. */
+let FM=null,FH=null,FG=null,FMP=null,fmPT=0;
+const fmSt={mode:'today',v:'lead',t:'',y:0,fade:true};
+const loadScript=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+/* map colors, set by hand so neighbors differ (so many teams are blue) and the classic ones keep theirs */
+const FMPAL={ATL:'#c8102e',BOS:'#007a33',BKN:'#777d84',CHA:'#00788c',CHI:'#ce1141',CLE:'#860038',DAL:'#00538c',DEN:'#0e2240',DET:'#1d42ba',GSW:'#ffc72c',HOU:'#e8743b',IND:'#fdbb30',LAC:'#1d428a',LAL:'#552583',MEM:'#5d76a9',MIA:'#98002e',MIL:'#00471b',MIN:'#78be20',NOP:'#b4975a',NYK:'#006bb6',OKC:'#ef3b24',ORL:'#0077c0',PHI:'#ed174c',PHX:'#e56020',POR:'#e03a3e',SAC:'#63727a',SAS:'#000000',TOR:'#a1132e',UTA:'#2a9d8f',WAS:'#002b5c'};
+const fmCol=(id,y)=>id==='OKC'&&y&&y<2009?'#00653a':FMPAL[id]||TM[id]?.c1||'#888';
+function setupFm(){
+  const sg=(id,k)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;fmSt[k]=b.dataset.v;if(k==='mode'&&fmPT)fmStop();fmGo()});
+  sg('fmMode','mode');sg('fmV','v');
+  $('fmT').onchange=()=>{fmSt.t=$('fmT').value;fmSt.v='team';fmGo()};
+  $('fmFade').onchange=()=>{fmSt.fade=$('fmFade').checked;drawFm()};
+  $('fmY').oninput=()=>{fmSt.y=+$('fmY').value;drawFm()};$('fmY').onchange=()=>fmGo(true);
+  $('fmPlay').onclick=()=>{if(fmPT){fmStop();fmGo(true);return}const ys=Object.keys(FH.y).map(Number);if(fmSt.y>=Math.max(...ys))fmSt.y=Math.min(...ys);$('fmPlay').textContent='❚❚ Pause';
+    fmPT=setInterval(()=>{if($('vFm').hidden||fmSt.y>=Math.max(...ys)){fmStop();return}fmSt.y++;$('fmY').value=fmSt.y;drawFm()},700)};
+}
+function fmStop(){clearInterval(fmPT);fmPT=0;$('fmPlay').textContent='▶ Play'}
+function fmGo(replace){const h=fmSt.mode==='hist'?`fans/${fmSt.y||''}`:`fans${fmSt.v==='team'&&fmSt.t?'/team/'+fmSt.t:''}`;if(replace)history.replaceState(null,'','#'+h);else go(h)}
+function routeFm(p){
+  if(!FM){$('fmNote').textContent='Loading the county map…';
+    FMP=FMP||Promise.all([J('fanmap.json'),J('fanhist.json'),J('counties.json'),window.topojson?0:loadScript('https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js'),window.d3?0:loadScript('https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js')]);
+    FMP.then(([a,b,us])=>{FM=a;FH=b;FG={c:topojson.feature(us,us.objects.counties).features.filter(f=>FM.c[f.id]),st:topojson.mesh(us,us.objects.states,(x,y)=>x!==y),nat:topojson.feature(us,us.objects.states)};
+      FG.ix=new Map(FH.f.map((f,i)=>[f,i]));
+      $('fmT').innerHTML=FM.teams.map((t,i)=>[t,i]).sort((x,y)=>x[0][1].localeCompare(y[0][1])).map(([t])=>`<option value="${t[0]}">${esc(t[1])}</option>`).join('');
+      const ys=Object.keys(FH.y).map(Number);$('fmY').min=Math.min(...ys);$('fmY').max=Math.max(...ys);routeFm(p)})
+    .catch(e=>{FMP=null;$('fmNote').textContent='The fan map could not load: '+e.message});return}
+  const ys=Object.keys(FH.y).map(Number);
+  if(/^\d{4}$/.test(p[0]||'')||(p[0]===''&&p.length)){fmSt.mode='hist';fmSt.y=FH.y[+p[0]]?+p[0]:(fmSt.y||Math.max(...ys))}
+  else if(p[0]==='team'&&p[1]){fmSt.mode='today';fmSt.v='team';fmSt.t=p[1]}
+  else{fmSt.mode='today';if(!p.length)fmSt.v=fmSt.v==='team'&&fmSt.t?fmSt.v:'lead'}
+  if(!fmSt.y)fmSt.y=Math.max(...ys);if(!fmSt.t)fmSt.t=FM.teams.slice().sort((a,b)=>b[4]-a[4])[0][0];
+  drawFm();
+}
+function drawFm(){
+  if(!FM||!FG||$('vFm').hidden)return;
+  const H_=fmSt.mode==='hist',svg=$('fmSvg'),W=svg.clientWidth||900,Hh=Math.round(W*.62);
+  for(const b of $('fmMode').children)b.setAttribute('aria-pressed',b.dataset.v===fmSt.mode);
+  for(const b of $('fmV').children)b.setAttribute('aria-pressed',b.dataset.v===fmSt.v);
+  $('fmVw').style.display=$('fmTw').style.display=H_?'none':'';$('fmYw').style.display=H_?'':'none';$('fmFadeW').style.display=!H_&&fmSt.v==='team'?'none':'';$('fmT').value=fmSt.t;$('fmFade').checked=fmSt.fade;
+  svg.style.height=Hh+'px';svg.setAttribute('height',Hh);
+  const proj=d3.geoAlbersUsa().fitExtent([[6,6],[W-6,Hh-6]],FG.nat),path=d3.geoPath(proj);
+  const T=FM.teams,me=T.findIndex(t=>t[0]===fmSt.t),Y=H_?FH.y[fmSt.y]:null;
+  if(H_){$('fmY').value=fmSt.y;$('fmYl').textContent=sl(fmSt.y)}
+  let mx=0;if(!H_&&fmSt.v==='team')for(const f of FG.c){const x=FM.c[f.id][1].find(q=>q[0]===me);if(x&&x[1]>mx)mx=x[1]}
+  const lerp=(a,b,k)=>{const p=h=>{h=h.replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))},A=p(a),B=p(b);return `rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*k)).join(',')})`};
+  let o='';
+  for(const f of FG.c){let fill,op=1;
+    if(H_){const j=FG.ix.get(f.id),li=Y.l.charCodeAt(2*j)-48,m=+Y.l[2*j+1];fill=fmCol(Y.t[li][0],fmSt.y);if(fmSt.fade)op=Math.max(.28,Math.min(1,.28+m*5/25))}
+    else{const [pop,top]=FM.c[f.id];
+      if(fmSt.v==='lead'){const [i,sh]=top[0],sec=top[1]?top[1][1]:0;fill=fmCol(T[i][0]);if(fmSt.fade)op=Math.max(.28,Math.min(1,.28+(sh-sec)/25))}
+      else{const x=top.find(q=>q[0]===me),sh=x?x[1]:0;fill=sh?lerp('#eeeeee',fmCol(T[me][0]),Math.pow(sh/Math.max(mx,1),.8)):'#f4f4f4'}}
+    o+=`<path d="${path(f)}" fill="${fill}" fill-opacity="${op.toFixed(2)}" data-f="${f.id}"/>`}
+  o+=`<path d="${path(FG.st)}" fill="none" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/><path id="fmHi" fill="none" stroke="#111" stroke-width="2" pointer-events="none"/>`;
+  svg.innerHTML=o;
+  const fb=()=>$('fmFig').getBoundingClientRect(),tip=(ev,h)=>{const t=$('fmTip'),r=fb();t.innerHTML=h;t.hidden=false;const x=ev.clientX-r.left,y=ev.clientY-r.top;t.style.left=Math.min(x+14,r.width-t.offsetWidth-4)+'px';t.style.top=(y+14+t.offsetHeight>r.height?y-t.offsetHeight-10:y+14)+'px'};
+  const row=(id,sh,nm)=>`<div style="display:flex;align-items:center;gap:6px;margin-top:3px">${logo(id)}<span style="flex:1">${esc(nm)}</span><span style="display:inline-block;width:${Math.round(sh*.8)}px;height:7px;border-radius:4px;background:${fmCol(id)}"></span><b>${sh.toFixed(0)}%</b></div>`;
+  svg.onpointermove=ev=>{const p=ev.target.closest('path[data-f]');if(!p){$('fmTip').hidden=true;$('fmHi').setAttribute('d','');return}$('fmHi').setAttribute('d',p.getAttribute('d'));
+    const f=FG.c.find(x=>x.id===p.dataset.f),nm=`<b>${esc(f.properties?.name||'County')}</b> <small>${FM.c[f.id][0].toLocaleString()} people</small>`;
+    if(H_){const j=FG.ix.get(f.id),li=Y.l.charCodeAt(2*j)-48,m=+Y.l[2*j+1],id=Y.t[li][0];tip(ev,`${nm}<div style="margin-top:4px">${logo(id)}<b>${esc(tname(id,fmSt.y))}</b> lead${m?`, by ${m*5}–${m*5+5} points over second`:', a close race'}</div>`);return}
+    const top=FM.c[f.id][1],L=top.slice(0,4);if(fmSt.v==='team'){const k=top.findIndex(q=>q[0]===me);if(k>=4)L.push(top[k])}
+    tip(ev,nm+L.map(([i,sh])=>row(T[i][0],sh,T[i][1])).join(''))};
+  svg.onpointerleave=()=>{$('fmTip').hidden=true;$('fmHi').setAttribute('d','')};
+  svg.onclick=ev=>{const p=ev.target.closest('path[data-f]');if(!p||H_)return;fmSt.v='team';fmSt.t=T[FM.c[p.dataset.f][1][0][0]][0];fmGo()};
+  // heading, notes, table
+  if(H_){
+    const R=Y.t.map((t,i)=>({t,i})).sort((a,b)=>b.t[1]-a.t[1]);
+    $('fmH').textContent=`Who led each county, ${sl(fmSt.y)}`;
+    $('fmNote').textContent=`Each county in the color of the team the model gives the most fans there after the ${sl(fmSt.y)} season${fmSt.fade?'; paler counties are close races':''}. Teams are sized by market, history and the last three seasons of winning, with today’s population. Press Play to watch it change. Hover a county for its leader.`;
+    $('fmTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Team that season</th><th>Share of US fans</th><th>Change from a season before</th><th>Counties led</th><th>People in those counties</th><th title="Share of its fans in the national following">National</th><th class="l">Season</th></tr></thead><tbody>`+
+      R.map(({t},k)=>{const prev=FH.y[fmSt.y-1]?.t.find(x=>x[0]===t[0]),d=prev?t[1]-prev[1]:null,r=SX[t[0]+'|'+fmSt.y];return`<tr data-k="${t[0]}|${fmSt.y}"><td>${k+1}</td><td class="l" style="white-space:nowrap">${logo(t[0])||`<span class="sw" style="background:${fmCol(t[0],fmSt.y)}"></span>`}${esc(tname(t[0],fmSt.y))}</td><td><b>${t[1].toFixed(1)}%</b></td><td class="${d>0.3?'w':d<-0.3?'lo':''}">${d==null?'new':(d>=0?'+':'−')+Math.abs(d).toFixed(1)}</td><td>${t[2]||'—'}</td><td>${t[3]?(t[3]/1e6).toFixed(1)+'M':'—'}</td><td>${t[4]}%</td><td class="l">${r?rec(r)+' · '+(r.champ?'🏆 ':'')+(r.res||'missed playoffs'):''}</td></tr>`}).join('')+'</tbody>';
+  }else{
+    const mt=T[me],R=T.map((t,i)=>({t,i})).sort((a,b)=>b.t[4]-a.t[4]);
+    $('fmH').textContent=fmSt.v==='lead'?'Who leads each county, today':`${mt[1]} fans, today`;
+    $('fmNote').innerHTML=(fmSt.v==='lead'?`Each county in the color of the team estimated to have the most fans there${fmSt.fade?'; paler counties are close races':''}. Hover a county for its top four; tap one to see that team’s fans.`:`${esc(mt[1])}’s estimated share of each county’s NBA fans, from none (gray) to its best county (${mx.toFixed(0)}%). It leads ${mt[5].toLocaleString()} counties with ${(mt[6]/1e6).toFixed(1)} million people and has about ${mt[4].toFixed(1)}% of the country’s fans.`);
+    $('fmTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Team</th><th>Share of US fans</th><th>Counties led</th><th>People in those counties</th><th title="Share of its fans in the national following rather than the local base">National</th><th>Popularity</th><th title="Average a year, last 36 months">Wikipedia views</th></tr></thead><tbody>`+
+      R.map(({t},k)=>`<tr data-t="${t[0]}"${t[0]===fmSt.t&&fmSt.v==='team'?' style="font-weight:700"':''}><td>${k+1}</td><td class="l" style="white-space:nowrap">${logo(t[0])||`<span class="sw" style="background:${fmCol(t[0])}"></span>`}${esc(t[1])}</td><td><b>${t[4].toFixed(1)}%</b></td><td>${t[5]||'—'}</td><td>${t[6]?(t[6]/1e6).toFixed(1)+'M':'—'}</td><td>${t[7]}%</td><td>${(t[3]/100).toFixed(2)}</td><td>${t[8]>=1e6?(t[8]/1e6).toFixed(1)+'M':Math.round(t[8]/1e3)+'k'}</td></tr>`).join('')+'</tbody>';
+  }
+  $('fmTbl').onclick=e=>{const a=e.target.closest('tr[data-t]');if(a){fmSt.v='team';fmSt.t=a.dataset.t;fmGo();$('fmH').scrollIntoView({behavior:'smooth'});return}const b=e.target.closest('tr[data-k]');if(b){const [id,y]=b.dataset.k.split('|');go(`season/${id}/${y}`)}};
+  const m=FM.meta;
+  $('fmAbout').innerHTML=`<b>This is a model, not a survey.</b> Maps like the <a href="https://www.nytimes.com/interactive/2014/05/12/upshot/basketball-map.html" target="_blank" rel="noopener">New York Times’ 2014 map</a> (Facebook likes) count real fans; this one estimates them from what the site knows, the way the <a href="https://zachzc3.github.io/cfb-cross-era-sim/" target="_blank" rel="noopener">college football site’s</a> fan map does. <b>Size:</b> each team gets a popularity index, a weighted geometric mean of signals against the average team: its <b>market</b> (people around the arena), its <b>legacy</b> in its current city (3 for a title, 1 for a Finals trip, 0.4 for a playoff season, plus its season-end Elo edge; every season counts half as much after ${m.HL} years) and its <b>recent winning</b> (the last three seasons, weighted 3–2–1). Today’s map adds <b>Wikipedia pageviews</b> of the team’s article (last 36 months, counted double; the Raptors’ cut to ${Math.round(m.RAPTORS*100)}% since most of their readers are in Canada), and counts recent winning half. A team’s share of US fans is that index to a power set so the ${m.TOPN} biggest hold half of all fans. <b>Spread:</b> a <b>local</b> base spreads by population × 1/(1 + (miles/${m.D})<sup>${m.K}</sup>), wider for a bigger team, cut to ${m.OUT} across a state line except near the arena (none within ${m.NEAR[0]} miles, full by ${m.NEAR[1]}), so the Knicks hold North Jersey and the Celtics New England. A <b>national</b> following thins slowly with distance (half strength at ${m.D2} to ${(m.D2*m.R2).toLocaleString()} miles). How much of a team’s following is national, between ${Math.round(m.LAM[0]*100)}% and ${Math.round(m.LAM[1]*100)}%, rises with recent winning and legacy (and, today, with Wikipedia interest beyond what its market predicts): that is the <b>bandwagon</b>, why a winner’s colors turn up in Montana and Mississippi. <b>Transplants:</b> from the Census Bureau’s ${m.births} American Community Survey microdata, ${Math.round(m.KEEP*100)}% of people born in another state keep that state’s mix; half of the rest adopt their new state’s team. Every team keeps its size. The season-by-season map runs from 1976–77 (the ABA merger) on, with today’s county populations and birthplaces and no pageviews, so it shows how winning moves fans, not how the country moved. Expect it to miss what a survey would catch: a star’s personal following, a city that loves a losing team. County shapes: us-atlas (Census).`;
 }
 
 /* ---------------- upsets ---------------- */

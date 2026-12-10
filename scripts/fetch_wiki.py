@@ -157,6 +157,12 @@ def awards(raw):
     fetch_titles(AWARD_PAGES, os.path.join(raw, 'wiki_awards.json'))
 
 
+def allstar(raw):
+    """the yearly All-Star Game articles: starters are chosen by fan vote (from 1975), often with the vote totals"""
+    last = json.load(open('meta.json'))['lastSeason'] - 1
+    fetch_titles([f'{y} NBA All-Star Game' for y in range(1975, last + 1)], os.path.join(raw, 'wiki_allstar.json'))
+
+
 def main(raw):
     out = os.path.join(raw, 'wiki')
     os.makedirs(out, exist_ok=True)
@@ -187,4 +193,4 @@ def main(raw):
 
 
 if __name__ == '__main__':
-    {'coaches': coaches, 'coachpages': coachpages, 'drafts': drafts, 'awards': awards}.get((sys.argv[2:] or [''])[0], main)(sys.argv[1])
+    {'coaches': coaches, 'coachpages': coachpages, 'drafts': drafts, 'awards': awards, 'allstar': allstar}.get((sys.argv[2:] or [''])[0], main)(sys.argv[1])

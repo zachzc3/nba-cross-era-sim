@@ -54,19 +54,20 @@ INERT = 0.4                         # share of last season's fan base (size and 
 ORPHANS = [(47.62, -122.35, 2009, 'OKC', 90.0)]
 ORPHL, ORPHN = 0.25, 0.2
 FIRST = 1977
+AWW, FAN = 0.3, 5.0                 # star points: awards (MVP 4, Finals MVP 2, All-NBA 3/2/1) times AWW; a fan-voted All-Star start FAN to 2 x FAN
 STARHL = 8.0                        # a star's fame (MVPs, Finals MVPs, All-NBA teams) halves every STARHL seasons
-WS, WSN = 2.0, 0.08                 # weight of star power in a team's size, and in how national its following is
+WS, WSN = 3.0, 0.15                 # weight of star power in a team's size, and in how national its following is
 GLOB = (1980, 2020, 0.08, 0.22)     # globalization: LAM0 runs from GLOB[2] in GLOB[0] to GLOB[3] by GLOB[1] (cable, League Pass, social media)
 LNEG = 0.0                          # a losing stretch shrinks a national following this much as winning grows it
-LL = 0.12                           # how much legacy makes a following national (old fans scattered everywhere)
-LR = 0.25                           # how much recent winning makes a following national (the bandwagon)
+LL = 0.20                           # how much legacy makes a following national (old fans scattered everywhere)
+LR = 0.12                           # how much recent winning makes a following national (the bandwagon)
 RW = (5, 2, 1)                      # weights of this season and the two before in recent winning
-WM, WL, WR = 1.5, 2.0, 1.5          # by season: weights of market, legacy, recent winning
+WM, WL, WR = 1.5, 2.0, 1.0          # by season: weights of market, legacy, recent winning
 TW, TM_, TL, TR, TS = 4.0, 0.5, 2.0, 1.0, 0.4   # today: pageviews, market, legacy, recent winning, stars
 TSTARHL, TRW = 8.0, (5, 2, 1)       # today: how fast stars fade, and the recent-winning weights
 TLR = 0.25                          # today: how much recent winning makes a following national
 for _k in ('D', 'K', 'FLOOR', 'SB', 'OUT', 'D2', 'R2', 'K2', 'LAMLO', 'LAMHI', 'HL', 'KEEP', 'ADOPT', 'RAPTORS', 'STARHL', 'WS', 'WSN',
-           'WM', 'WL', 'WR', 'LR', 'TOPN', 'GFIX', 'TSTARHL', 'TLR', 'LL', 'LNEG', 'INERT', 'ORPHL', 'ORPHN', 'TW', 'TM_', 'TL', 'TR', 'TS'):   # FM_<name>=value overrides, for tuning
+           'WM', 'WL', 'WR', 'LR', 'TOPN', 'GFIX', 'TSTARHL', 'TLR', 'LL', 'LNEG', 'INERT', 'AWW', 'FAN', 'ORPHL', 'ORPHN', 'TW', 'TM_', 'TL', 'TR', 'TS'):   # FM_<name>=value overrides, for tuning
     if os.environ.get('FM_' + _k): globals()[_k] = float(os.environ['FM_' + _k])
 if os.environ.get('FM_TRW'): TRW = tuple(float(x) for x in os.environ['FM_TRW'].split(','))
 if os.environ.get('FM_RW'): RW = tuple(float(x) for x in os.environ['FM_RW'].split(','))
@@ -184,8 +185,8 @@ def q_recent(r):
 # CHECK 3 (not an input), season by season: two published county fan maps, read by eye at state level (New York Times
 # 2014, Facebook likes; a 2022 map of the most-followed team on Twitter). Both build up over years, so they keep the Lakers
 # in teamless regions after bad seasons and don't hand them to each new champion. That led to INERT (inertia), LNEG = 0
-# (a losing stretch doesn't shrink a national following) and more weight on legacy: state leaders missed 16 -> 11 of 56,
-# El Paso back to the Lakers in 2022-23, at a cost on the Trends check (0.876 -> 0.924), which follows the moment.
+# (a losing stretch doesn't shrink a national following) and more weight on legacy: state leaders missed 16 -> 8 of 56 (with fan-vote star appeal),
+# El Paso back to the Lakers in 2022-23, at a cost on the Trends check (0.876 -> 0.944), which follows the moment.
 # star power: NBA is player-led. Each player's fame is his MVPs (4), Finals MVPs (2) and All-NBA teams (3, 2, 1), every
 # season counting half after STARHL seasons; it counts for the team he plays for that season (known from his honours that
 # season, or between two honours with the same team), so LeBron's following goes to Miami in 2011 and back in 2015.
@@ -194,8 +195,16 @@ PTS = {'mvp': 4, 'fmvp': 2, 'alln1': 3, 'alln2': 2, 'alln3': 1}
 HON, PTEAM = {}, {}
 for k, y, nm, link, fid in AW:
     if k in PTS:
-        HON.setdefault(nm, {}); HON[nm][y] = HON[nm].get(y, 0) + PTS[k]
+        HON.setdefault(nm, {}); HON[nm][y] = HON[nm].get(y, 0) + AWW * PTS[k]
     if k.startswith('alln') and fid:
+        PTEAM.setdefault(nm, {})[y] = fid
+# appeal: fans vote in the All-Star starters (from 1975; half the vote since 2017), so a starter is a star the public loves,
+# not only one the voters for MVP rate. FAN points a start, up to FAN more by share of the year's top vote count.
+ASJ = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'allstar_starters.json'), encoding='utf8'))
+for y, rows in ASJ.items():
+    y = int(y); top = max([v for _, _, v in rows] + [1])
+    for nm, fid, v in rows:
+        HON.setdefault(nm, {}); HON[nm][y] = HON[nm].get(y, 0) + FAN * (1 + (v / top if top > 1 else 0.5))
         PTEAM.setdefault(nm, {})[y] = fid
 for nm, ys in PTEAM.items():                        # fill gaps between two honours with the same team
     s_ = sorted(ys)

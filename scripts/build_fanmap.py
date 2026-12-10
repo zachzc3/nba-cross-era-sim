@@ -47,6 +47,11 @@ KEEP, ADOPT = 0.5, 0.5
 RAPTORS = 0.35
 TOPN = 7
 GFIX = 0.0
+# Seattle lost the SuperSonics in 2008 (to Oklahoma City, the same franchise id): its fans took up no neighbour's team and
+# want nothing to do with the Thunder (r/nba fans in Washington: "mostly still Sonics fans"; Trends never puts Portland
+# first in Washington). Within r miles, other teams' local bases count ORPHL, the departed team's national following ORPHN.
+ORPHANS = [(47.62, -122.35, 2009, 'OKC', 90.0)]
+ORPHL, ORPHN = 0.25, 0.2
 FIRST = 1977
 STARHL = 8.0                        # a star's fame (MVPs, Finals MVPs, All-NBA teams) halves every STARHL seasons
 WS, WSN = 1.2, 0.08                 # weight of star power in a team's size, and in how national its following is
@@ -58,7 +63,7 @@ TW, TM_, TL, TR, TS = 4.0, 0.5, 2.0, 1.0, 0.4   # today: pageviews, market, lega
 TSTARHL, TRW = 8.0, (5, 2, 1)       # today: how fast stars fade, and the recent-winning weights
 TLR = 0.25                          # today: how much recent winning makes a following national
 for _k in ('D', 'K', 'FLOOR', 'SB', 'OUT', 'D2', 'R2', 'K2', 'LAMLO', 'LAMHI', 'HL', 'KEEP', 'ADOPT', 'RAPTORS', 'STARHL', 'WS', 'WSN',
-           'WM', 'WL', 'WR', 'LR', 'TOPN', 'GFIX', 'TSTARHL', 'TLR', 'TW', 'TM_', 'TL', 'TR', 'TS'):   # FM_<name>=value overrides, for tuning
+           'WM', 'WL', 'WR', 'LR', 'TOPN', 'GFIX', 'TSTARHL', 'TLR', 'ORPHL', 'ORPHN', 'TW', 'TM_', 'TL', 'TR', 'TS'):   # FM_<name>=value overrides, for tuning
     if os.environ.get('FM_' + _k): globals()[_k] = float(os.environ['FM_' + _k])
 if os.environ.get('FM_TRW'): TRW = tuple(float(x) for x in os.environ['FM_TRW'].split(','))
 if os.environ.get('FM_RW'): RW = tuple(float(x) for x in os.environ['FM_RW'].split(','))
@@ -254,9 +259,17 @@ def model(teams, today, y):
         out_st = np.array([s != t['st'] for s in CST])
         near = np.clip((NEAR[1] - d) / (NEAR[1] - NEAR[0]), 0, 1)
         stf = np.where(out_st, OUT + (1 - OUT) * near, 1.0)
+        orph = np.ones(NC)                             # a city that lost its team adopts no neighbour, and spurns the team that left
+        for (oa, oo, gone, fid, r) in ORPHANS:
+            if y >= gone:
+                near_o = miles(LAT, LON, oa, oo) < r
+                orph = np.where(near_o, ORPHL if t['id'] != fid else 0.0, orph)
+                if t['id'] == fid: spurn = near_o
+        stf = stf * orph
         lw = stf / (1 + (d / dl) ** K); lw /= (lw * POP).sum()
         d2 = D2 * R2 ** min(1.0, (lam[i] - LAMLO) / (LAMHI - LAMLO))
         nw = 1 / (1 + (d / d2) ** K2); nw /= (nw * POP).sum()
+        if any(t['id'] == o[3] and y >= o[2] for o in ORPHANS): nw = np.where(spurn, nw * ORPHN, nw); nw /= (nw * POP).sum()
         F[:, i] = size[i] * (lam[i] * nw + (1 - lam[i]) * lw)
     # transplants
     stmix = np.zeros((51, n))

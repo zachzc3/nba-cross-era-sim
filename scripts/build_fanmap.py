@@ -55,6 +55,7 @@ ORPHANS = [(47.62, -122.35, 2009, 'OKC', 90.0)]
 ORPHL, ORPHN = 0.25, 0.2
 FIRST = 1977
 AWW, FAN = 0.3, 5.0                 # star points: awards (MVP 4, Finals MVP 2, All-NBA 3/2/1) times AWW; a fan-voted All-Star start FAN to 2 x FAN
+WF, LF, SPOTHL = 0.3, 0.06, 4.0     # Finals spotlight: weight in size and in national reach, fade (seasons)
 ICON, ICONHL = 0.6, 30.0            # icon glory: a share ICON of a star's points stays with the team he won them for, halving every ICONHL seasons
 STARHL = 8.0                        # a star's fame (MVPs, Finals MVPs, All-NBA teams) halves every STARHL seasons
 WS, WSN = 3.0, 0.15                 # weight of star power in a team's size, and in how national its following is
@@ -68,7 +69,7 @@ TW, TM_, TL, TR, TS = 4.0, 0.5, 2.0, 1.0, 1.5   # today: pageviews, market, lega
 TSTARHL, TRW = 8.0, (5, 2, 1)       # today: how fast stars fade, and the recent-winning weights
 TLR = 0.25                          # today: how much recent winning makes a following national
 for _k in ('D', 'K', 'FLOOR', 'SB', 'OUT', 'D2', 'R2', 'K2', 'LAMLO', 'LAMHI', 'HL', 'KEEP', 'ADOPT', 'RAPTORS', 'STARHL', 'WS', 'WSN',
-           'WM', 'WL', 'WR', 'LR', 'TOPN', 'GFIX', 'TSTARHL', 'TLR', 'LL', 'LNEG', 'INERT', 'AWW', 'FAN', 'ICON', 'ICONHL', 'ORPHL', 'ORPHN', 'TW', 'TM_', 'TL', 'TR', 'TS'):   # FM_<name>=value overrides, for tuning
+           'WM', 'WL', 'WR', 'LR', 'TOPN', 'GFIX', 'TSTARHL', 'TLR', 'LL', 'LNEG', 'INERT', 'AWW', 'FAN', 'ICON', 'ICONHL', 'WF', 'LF', 'SPOTHL', 'ORPHL', 'ORPHN', 'TW', 'TM_', 'TL', 'TR', 'TS'):   # FM_<name>=value overrides, for tuning
     if os.environ.get('FM_' + _k): globals()[_k] = float(os.environ['FM_' + _k])
 if os.environ.get('FM_TRW'): TRW = tuple(float(x) for x in os.environ['FM_TRW'].split(','))
 if os.environ.get('FM_RW'): RW = tuple(float(x) for x in os.environ['FM_RW'].split(','))
@@ -186,8 +187,8 @@ def q_recent(r):
 # CHECK 3 (not an input), season by season: two published county fan maps, read by eye at state level (New York Times
 # 2014, Facebook likes; a 2022 map of the most-followed team on Twitter). Both build up over years, so they keep the Lakers
 # in teamless regions after bad seasons and don't hand them to each new champion. That led to INERT (inertia), LNEG = 0
-# (a losing stretch doesn't shrink a national following) and more weight on legacy: state leaders missed 16 -> 12 of 56 (more since icons were added: the 2018-21 media-market map backs Lakers in MS/AR/SC where the 2022 Twitter map has Grizzlies/Hornets) (with fan-vote star appeal),
-# El Paso back to the Lakers in 2022-23, at a cost on the Trends check (0.876 -> 0.989), which follows the moment.
+# (a losing stretch doesn't shrink a national following) and more weight on legacy: state leaders missed 16 -> 10 of 56 (12 before the Finals spotlight) (more since icons were added: the 2018-21 media-market map backs Lakers in MS/AR/SC where the 2022 Twitter map has Grizzlies/Hornets) (with fan-vote star appeal),
+# El Paso back to the Lakers in 2022-23, at a cost on the Trends check (0.876 -> 0.977), which follows the moment.
 # star power: NBA is player-led. Each player's fame is his MVPs (4), Finals MVPs (2) and All-NBA teams (3, 2, 1), every
 # season counting half after STARHL seasons; it counts for the team he plays for that season (known from his honours that
 # season, or between two honours with the same team), so LeBron's following goes to Miami in 2011 and back in 2015.
@@ -222,6 +223,21 @@ def star(tid, y):
             tot += ICON * sum(p * 0.5 ** ((y - s) / ICONHL) for s, p in HON.get(nm, {}).items() if s <= y and ys.get(s) == tid)
     return tot
 
+# spotlight: the NBA Finals put two teams in front of the whole country, and how many watched varies a lot (a 18.7 rating
+# for Bulls-Jazz 1998, 6.2 for Spurs-Cavaliers 2007). From ratings.json (Wikipedia's "NBA Finals television ratings",
+# Nielsen figures): a finalist gets its series' rating over the median, the runner-up half, fading by half every SPOTHL seasons.
+RAT = {int(k): v for k, v in json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'ratings.json'))).items()}
+_rs = sorted((v['rating'] or v['viewers'] / 1.6) for v in RAT.values() if v['rating'] or v['viewers'])
+RMED = _rs[len(_rs) // 2]
+
+def spot(tid, y):
+    tot = 0.0
+    for s, v in RAT.items():
+        if s > y or tid not in v['teams']: continue
+        r = (v['rating'] or (v['viewers'] or 0) / 1.6) / RMED
+        tot += r * (1.0 if v['teams'][0] == tid else 0.5) * 0.5 ** ((y - s) / SPOTHL)
+    return tot
+
 def teams_of(y):
     out = []
     for r in S:
@@ -236,7 +252,7 @@ def teams_of(y):
             k = 1.0 if (round(la), round(lo)) == here or abs(la - lat) + abs(lo - lon) < 1.5 else 0.3
             leg += k * 0.5 ** ((y - s) / HL) * q_season(rr)
         rec = (RW[0] * q_recent(r) + RW[1] * q_recent(SX.get((r['id'], y - 1))) + RW[2] * q_recent(SX.get((r['id'], y - 2)))) / sum(RW)
-        out.append({'id': r['id'], 'n': r['nm'], 'lat': lat, 'lon': lon, 'st': st, 'leg': max(0.3, leg), 'rec': rec, 'star': star(r['id'], y)})
+        out.append({'id': r['id'], 'n': r['nm'], 'lat': lat, 'lon': lon, 'st': st, 'leg': max(0.3, leg), 'rec': rec, 'star': star(r['id'], y), 'spot': spot(r['id'], y)})
     return out
 
 def views(tid):
@@ -262,7 +278,8 @@ def model(teams, today, y, prev=None):
         lam = np.clip(lam0(y) + 0.08 * resid + TLR * np.maximum(zR, LNEG * zR) + LL * zL + WSN * zS, LAMLO, hi)
     else:
         lix = (WM * zM + WL * zL + WR * zR + WS * zS) / (WM + WL + WR + WS)
-        lam = np.clip(lam0(y) + LR * np.maximum(zR, LNEG * zR) + LL * zL + WSN * zS, LAMLO, hi)
+        sp = np.array([t['spot'] for t in teams]); lix = lix + WF * sp
+        lam = np.clip(lam0(y) + LR * np.maximum(zR, LNEG * zR) + LL * zL + WSN * zS + LF * sp, LAMLO, hi)
     def shares(G):
         w = np.exp(G * lix); return w / w.sum()
     lo, hi = 0.05, 10.0
@@ -362,7 +379,7 @@ pix = np.exp(np.log(size) - np.log(size).mean())
 out_t = [[t['id'], TM[t['id']]['nm'], TM[t['id']].get('c1', '#888').lstrip('#'), round(float(pix[i]) * 100), round(float(size[i]) * 100, 2),
           int(led[i]), int(ledp[i]), round(float(lam[i]) * 100), round(views(t['id']) / (RAPTORS if t['id'] == 'TOR' else 1))] for i, t in enumerate(teams)]
 meta = {'season': last, 'G': round(G, 2), 'D': D, 'K': K, 'FLOOR': FLOOR, 'SB': SB, 'OUT': OUT, 'NEAR': NEAR, 'D2': D2, 'R2': R2,
-        'K2': K2, 'LAM': [LAMLO, LAMHI], 'GLOB': GLOB, 'INERT': INERT, 'STARHL': STARHL, 'ICON': ICON, 'ICONHL': ICONHL, 'WS': WS, 'HL': HL, 'KEEP': KEEP, 'ADOPT': ADOPT, 'RAPTORS': RAPTORS, 'TOPN': TOPN, 'births': 2024,
+        'K2': K2, 'LAM': [LAMLO, LAMHI], 'GLOB': GLOB, 'INERT': INERT, 'STARHL': STARHL, 'WF': WF, 'LF': LF, 'SPOTHL': SPOTHL, 'ICON': ICON, 'ICONHL': ICONHL, 'WS': WS, 'HL': HL, 'KEEP': KEEP, 'ADOPT': ADOPT, 'RAPTORS': RAPTORS, 'TOPN': TOPN, 'births': 2024,
         'views': [k for k in sorted(WV['BOS']['m']) if k < datetime.date.today().strftime('%Y%m')][-36::35]}
 json.dump({'teams': out_t, 'c': outc, 'meta': meta}, open(os.path.join(site, 'fanmap.json'), 'w', encoding='utf8'), separators=(',', ':'))
 json.dump(hist, open(os.path.join(site, 'fanhist.json'), 'w', encoding='utf8'), separators=(',', ':'))

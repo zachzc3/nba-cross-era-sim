@@ -47,6 +47,7 @@ KEEP, ADOPT = 0.5, 0.5
 RAPTORS = 0.35
 TOPN = 7
 GFIX = 0.0
+INERT = 0.4                         # share of last season's fan base (size and national reach) carried into this one
 # Seattle lost the SuperSonics in 2008 (to Oklahoma City, the same franchise id): its fans took up no neighbour's team and
 # want nothing to do with the Thunder (r/nba fans in Washington: "mostly still Sonics fans"; Trends never puts Portland
 # first in Washington). Within r miles, other teams' local bases count ORPHL, the departed team's national following ORPHN.
@@ -54,16 +55,18 @@ ORPHANS = [(47.62, -122.35, 2009, 'OKC', 90.0)]
 ORPHL, ORPHN = 0.25, 0.2
 FIRST = 1977
 STARHL = 8.0                        # a star's fame (MVPs, Finals MVPs, All-NBA teams) halves every STARHL seasons
-WS, WSN = 1.2, 0.08                 # weight of star power in a team's size, and in how national its following is
+WS, WSN = 2.0, 0.08                 # weight of star power in a team's size, and in how national its following is
 GLOB = (1980, 2020, 0.08, 0.22)     # globalization: LAM0 runs from GLOB[2] in GLOB[0] to GLOB[3] by GLOB[1] (cable, League Pass, social media)
+LNEG = 0.0                          # a losing stretch shrinks a national following this much as winning grows it
+LL = 0.12                           # how much legacy makes a following national (old fans scattered everywhere)
 LR = 0.25                           # how much recent winning makes a following national (the bandwagon)
 RW = (5, 2, 1)                      # weights of this season and the two before in recent winning
-WM, WL, WR = 1.5, 1.0, 2.0          # by season: weights of market, legacy, recent winning
+WM, WL, WR = 1.5, 2.0, 1.5          # by season: weights of market, legacy, recent winning
 TW, TM_, TL, TR, TS = 4.0, 0.5, 2.0, 1.0, 0.4   # today: pageviews, market, legacy, recent winning, stars
 TSTARHL, TRW = 8.0, (5, 2, 1)       # today: how fast stars fade, and the recent-winning weights
 TLR = 0.25                          # today: how much recent winning makes a following national
 for _k in ('D', 'K', 'FLOOR', 'SB', 'OUT', 'D2', 'R2', 'K2', 'LAMLO', 'LAMHI', 'HL', 'KEEP', 'ADOPT', 'RAPTORS', 'STARHL', 'WS', 'WSN',
-           'WM', 'WL', 'WR', 'LR', 'TOPN', 'GFIX', 'TSTARHL', 'TLR', 'ORPHL', 'ORPHN', 'TW', 'TM_', 'TL', 'TR', 'TS'):   # FM_<name>=value overrides, for tuning
+           'WM', 'WL', 'WR', 'LR', 'TOPN', 'GFIX', 'TSTARHL', 'TLR', 'LL', 'LNEG', 'INERT', 'ORPHL', 'ORPHN', 'TW', 'TM_', 'TL', 'TR', 'TS'):   # FM_<name>=value overrides, for tuning
     if os.environ.get('FM_' + _k): globals()[_k] = float(os.environ['FM_' + _k])
 if os.environ.get('FM_TRW'): TRW = tuple(float(x) for x in os.environ['FM_TRW'].split(','))
 if os.environ.get('FM_RW'): RW = tuple(float(x) for x in os.environ['FM_RW'].split(','))
@@ -178,6 +181,11 @@ def q_recent(r):
 # are mostly Canadian). Members rarely leave, so they show a following built over years, where Trends shows this season's
 # buzz. Today's weights (TW, TM_, TL, TR, TS) were set between the two: correlation with subreddit size 0.69 -> 0.78,
 # Trends gap 0.198 -> 0.20.
+# CHECK 3 (not an input), season by season: two published county fan maps, read by eye at state level (New York Times
+# 2014, Facebook likes; a 2022 map of the most-followed team on Twitter). Both build up over years, so they keep the Lakers
+# in teamless regions after bad seasons and don't hand them to each new champion. That led to INERT (inertia), LNEG = 0
+# (a losing stretch doesn't shrink a national following) and more weight on legacy: state leaders missed 16 -> 11 of 56,
+# El Paso back to the Lakers in 2022-23, at a cost on the Trends check (0.876 -> 0.924), which follows the moment.
 # star power: NBA is player-led. Each player's fame is his MVPs (4), Finals MVPs (2) and All-NBA teams (3, 2, 1), every
 # season counting half after STARHL seasons; it counts for the team he plays for that season (known from his honours that
 # season, or between two honours with the same team), so LeBron's following goes to Miami in 2011 and back in 2015.
@@ -225,7 +233,7 @@ def views(tid):
     v = sum(m[k] for k in ks) / max(1, len(ks)) * 12
     return v * (RAPTORS if tid == 'TOR' else 1)
 
-def model(teams, today, y):
+def model(teams, today, y, prev=None):
     n = len(teams)
     DM = np.stack([miles(LAT, LON, t['lat'], t['lon']) for t in teams])        # teams x counties
     for t, d in zip(teams, DM):
@@ -239,10 +247,10 @@ def model(teams, today, y):
         zW = z(lv)
         sl = np.polyfit(lm, lv, 1); resid = z(lv - np.polyval(sl, lm))
         lix = (TW * zW + TM_ * zM + TL * zL + TR * zR + TS * zS) / (TW + TM_ + TL + TR + TS)
-        lam = np.clip(lam0(y) + 0.08 * resid + TLR * zR + 0.04 * zL + WSN * zS, LAMLO, hi)
+        lam = np.clip(lam0(y) + 0.08 * resid + TLR * np.maximum(zR, LNEG * zR) + LL * zL + WSN * zS, LAMLO, hi)
     else:
         lix = (WM * zM + WL * zL + WR * zR + WS * zS) / (WM + WL + WR + WS)
-        lam = np.clip(lam0(y) + LR * zR + 0.05 * zL + WSN * zS, LAMLO, hi)
+        lam = np.clip(lam0(y) + LR * np.maximum(zR, LNEG * zR) + LL * zL + WSN * zS, LAMLO, hi)
     def shares(G):
         w = np.exp(G * lix); return w / w.sum()
     lo, hi = 0.05, 10.0
@@ -252,6 +260,9 @@ def model(teams, today, y):
         else: hi = G
     if GFIX: G = GFIX                                # a fixed concentration instead: a runaway favourite can take more than its usual share
     size = shares(G)
+    if prev:                                          # inertia: fans built up over years don't leave after one bad season
+        size = np.array([INERT * prev[0].get(t['id'], size[i]) + (1 - INERT) * size[i] for i, t in enumerate(teams)]); size /= size.sum()
+        lam = np.array([INERT * prev[1].get(t['id'], lam[i]) + (1 - INERT) * lam[i] for i, t in enumerate(teams)])
     F = np.zeros((NC, n))
     for i, t in enumerate(teams):
         d = np.maximum(FLOOR, DM[i])
@@ -295,6 +306,7 @@ def summary(F2):
     lead = order[:, 0]; marg = sh[np.arange(NC), lead] - sh[np.arange(NC), order[:, 1]]
     return sh, order, lead, marg
 
+EPI = next(j for j, c in enumerate(US) if c['f'] == '48141')   # El Paso, for the check
 CAL = {}                                          # FM_CAL=file: each team's share by state, for checking against search interest
 def cal(key, teams, F2):
     if not os.environ.get('FM_CAL'): return
@@ -306,11 +318,14 @@ def cal(key, teams, F2):
 # ---- every season
 hist = {'f': [c['f'] for c in US], 'pop': [int(p) for p in POP], 'y': {}}
 last = max(r['s'] for r in S)
+PREV = None
 for y in range(FIRST, last + 1):
     teams = teams_of(y)
-    F2, size, lam, G = model(teams, False, y)
+    F2, size, lam, G = model(teams, False, y, PREV)
+    PREV = ({t['id']: float(size[i]) for i, t in enumerate(teams)}, {t['id']: float(lam[i]) for i, t in enumerate(teams)})
     sh, order, lead, marg = summary(F2)
-    if y in (2009, 2012, 2016): cal(str(y), teams, F2)
+    if y in (2009, 2012, 2014, 2016, 2022, 2023): cal(str(y), teams, F2)
+    if y == 2023 and os.environ.get('FM_CAL'): CAL['ep2023'] = {T_['id']: round(float(F2[EPI, i] / F2[EPI].sum()), 4) for i, T_ in enumerate(teams)}
     n = len(teams)
     led = np.bincount(lead, minlength=n); ledp = np.bincount(lead, weights=POP, minlength=n)
     hist['y'][y] = {'t': [[t['id'], round(float(size[i]) * 100, 2), int(led[i]), int(ledp[i]), round(float(lam[i]) * 100)] for i, t in enumerate(teams)],
@@ -321,7 +336,7 @@ for y in range(FIRST, last + 1):
 # ---- today, with pageviews
 STARHL, RW = TSTARHL, TRW                          # today's map remembers differently
 teams = teams_of(last)
-F2, size, lam, G = model(teams, True, last)
+F2, size, lam, G = model(teams, True, last)   # today's map has its own weights (pageviews), no inertia
 sh, order, lead, marg = summary(F2)
 cal('2026', teams, F2)
 if CAL: json.dump(CAL, open(os.environ['FM_CAL'], 'w'))
@@ -335,7 +350,7 @@ pix = np.exp(np.log(size) - np.log(size).mean())
 out_t = [[t['id'], TM[t['id']]['nm'], TM[t['id']].get('c1', '#888').lstrip('#'), round(float(pix[i]) * 100), round(float(size[i]) * 100, 2),
           int(led[i]), int(ledp[i]), round(float(lam[i]) * 100), round(views(t['id']) / (RAPTORS if t['id'] == 'TOR' else 1))] for i, t in enumerate(teams)]
 meta = {'season': last, 'G': round(G, 2), 'D': D, 'K': K, 'FLOOR': FLOOR, 'SB': SB, 'OUT': OUT, 'NEAR': NEAR, 'D2': D2, 'R2': R2,
-        'K2': K2, 'LAM': [LAMLO, LAMHI], 'GLOB': GLOB, 'STARHL': STARHL, 'WS': WS, 'HL': HL, 'KEEP': KEEP, 'ADOPT': ADOPT, 'RAPTORS': RAPTORS, 'TOPN': TOPN, 'births': 2024,
+        'K2': K2, 'LAM': [LAMLO, LAMHI], 'GLOB': GLOB, 'INERT': INERT, 'STARHL': STARHL, 'WS': WS, 'HL': HL, 'KEEP': KEEP, 'ADOPT': ADOPT, 'RAPTORS': RAPTORS, 'TOPN': TOPN, 'births': 2024,
         'views': [k for k in sorted(WV['BOS']['m']) if k < datetime.date.today().strftime('%Y%m')][-36::35]}
 json.dump({'teams': out_t, 'c': outc, 'meta': meta}, open(os.path.join(site, 'fanmap.json'), 'w', encoding='utf8'), separators=(',', ':'))
 json.dump(hist, open(os.path.join(site, 'fanhist.json'), 'w', encoding='utf8'), separators=(',', ':'))

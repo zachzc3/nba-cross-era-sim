@@ -189,6 +189,10 @@ def q_recent(r):
 # in teamless regions after bad seasons and don't hand them to each new champion. That led to INERT (inertia), LNEG = 0
 # (a losing stretch doesn't shrink a national following) and more weight on legacy: state leaders missed 16 -> 10 of 56 (12 before the Finals spotlight) (more since icons were added: the 2018-21 media-market map backs Lakers in MS/AR/SC where the 2022 Twitter map has Grizzlies/Hornets) (with fan-vote star appeal),
 # El Paso back to the Lakers in 2022-23, at a cost on the Trends check (0.876 -> 0.977), which follows the moment.
+# CHECK 4 (not an input): conference finals TV audiences 2000-2023 (Sports Media Watch's game-by-game Nielsen figures,
+# averaged per series). Each year, does the series whose two teams have more modelled fans draw the bigger rating? 19 of 24
+# (17 without the Finals spotlight; log-ratio correlation 0.64). Misses: Spurs series drawing less than modelled (2005,
+# 2007), Iverson's 2001 Sixers more, 2003 and a 2009 near-tie. No setting tried improved it without hurting checks 1-3.
 # star power: NBA is player-led. Each player's fame is his MVPs (4), Finals MVPs (2) and All-NBA teams (3, 2, 1), every
 # season counting half after STARHL seasons; it counts for the team he plays for that season (known from his honours that
 # season, or between two honours with the same team), so LeBron's following goes to Miami in 2011 and back in 2015.

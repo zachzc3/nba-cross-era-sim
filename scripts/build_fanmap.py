@@ -42,7 +42,7 @@ D, K, FLOOR, SB = 100.0, 2.4, 20.0, 0.25
 OUT, NEAR = 0.5, (50.0, 140.0)
 D2, R2, K2 = 800.0, 3.0, 1.5
 LAM0, LAMLO, LAMHI = 0.15, 0.06, 0.66
-HL = 15.0
+HL = 30.0
 KEEP, ADOPT = 0.5, 0.5
 RAPTORS = 0.35
 TOPN = 7
@@ -55,6 +55,7 @@ ORPHANS = [(47.62, -122.35, 2009, 'OKC', 90.0)]
 ORPHL, ORPHN = 0.25, 0.2
 FIRST = 1977
 AWW, FAN = 0.3, 5.0                 # star points: awards (MVP 4, Finals MVP 2, All-NBA 3/2/1) times AWW; a fan-voted All-Star start FAN to 2 x FAN
+ICON, ICONHL = 0.6, 30.0            # icon glory: a share ICON of a star's points stays with the team he won them for, halving every ICONHL seasons
 STARHL = 8.0                        # a star's fame (MVPs, Finals MVPs, All-NBA teams) halves every STARHL seasons
 WS, WSN = 3.0, 0.15                 # weight of star power in a team's size, and in how national its following is
 GLOB = (1980, 2020, 0.08, 0.22)     # globalization: LAM0 runs from GLOB[2] in GLOB[0] to GLOB[3] by GLOB[1] (cable, League Pass, social media)
@@ -63,11 +64,11 @@ LL = 0.20                           # how much legacy makes a following national
 LR = 0.12                           # how much recent winning makes a following national (the bandwagon)
 RW = (5, 2, 1)                      # weights of this season and the two before in recent winning
 WM, WL, WR = 1.5, 2.0, 1.0          # by season: weights of market, legacy, recent winning
-TW, TM_, TL, TR, TS = 4.0, 0.5, 2.0, 1.0, 0.4   # today: pageviews, market, legacy, recent winning, stars
+TW, TM_, TL, TR, TS = 4.0, 0.5, 2.0, 1.0, 1.5   # today: pageviews, market, legacy, recent winning, stars
 TSTARHL, TRW = 8.0, (5, 2, 1)       # today: how fast stars fade, and the recent-winning weights
 TLR = 0.25                          # today: how much recent winning makes a following national
 for _k in ('D', 'K', 'FLOOR', 'SB', 'OUT', 'D2', 'R2', 'K2', 'LAMLO', 'LAMHI', 'HL', 'KEEP', 'ADOPT', 'RAPTORS', 'STARHL', 'WS', 'WSN',
-           'WM', 'WL', 'WR', 'LR', 'TOPN', 'GFIX', 'TSTARHL', 'TLR', 'LL', 'LNEG', 'INERT', 'AWW', 'FAN', 'ORPHL', 'ORPHN', 'TW', 'TM_', 'TL', 'TR', 'TS'):   # FM_<name>=value overrides, for tuning
+           'WM', 'WL', 'WR', 'LR', 'TOPN', 'GFIX', 'TSTARHL', 'TLR', 'LL', 'LNEG', 'INERT', 'AWW', 'FAN', 'ICON', 'ICONHL', 'ORPHL', 'ORPHN', 'TW', 'TM_', 'TL', 'TR', 'TS'):   # FM_<name>=value overrides, for tuning
     if os.environ.get('FM_' + _k): globals()[_k] = float(os.environ['FM_' + _k])
 if os.environ.get('FM_TRW'): TRW = tuple(float(x) for x in os.environ['FM_TRW'].split(','))
 if os.environ.get('FM_RW'): RW = tuple(float(x) for x in os.environ['FM_RW'].split(','))
@@ -185,8 +186,8 @@ def q_recent(r):
 # CHECK 3 (not an input), season by season: two published county fan maps, read by eye at state level (New York Times
 # 2014, Facebook likes; a 2022 map of the most-followed team on Twitter). Both build up over years, so they keep the Lakers
 # in teamless regions after bad seasons and don't hand them to each new champion. That led to INERT (inertia), LNEG = 0
-# (a losing stretch doesn't shrink a national following) and more weight on legacy: state leaders missed 16 -> 8 of 56 (with fan-vote star appeal),
-# El Paso back to the Lakers in 2022-23, at a cost on the Trends check (0.876 -> 0.944), which follows the moment.
+# (a losing stretch doesn't shrink a national following) and more weight on legacy: state leaders missed 16 -> 12 of 56 (more since icons were added: the 2018-21 media-market map backs Lakers in MS/AR/SC where the 2022 Twitter map has Grizzlies/Hornets) (with fan-vote star appeal),
+# El Paso back to the Lakers in 2022-23, at a cost on the Trends check (0.876 -> 0.989), which follows the moment.
 # star power: NBA is player-led. Each player's fame is his MVPs (4), Finals MVPs (2) and All-NBA teams (3, 2, 1), every
 # season counting half after STARHL seasons; it counts for the team he plays for that season (known from his honours that
 # season, or between two honours with the same team), so LeBron's following goes to Miami in 2011 and back in 2015.
@@ -217,6 +218,8 @@ def star(tid, y):
     for nm, ys in PTEAM.items():
         if (ys.get(y) if y < LASTS else ys.get(y, ys.get(y - 1))) == tid:   # season in progress: no honours yet, so last season's team
             tot += sum(p * 0.5 ** ((y - s) / STARHL) for s, p in HON.get(nm, {}).items() if s <= y)
+        if ICON:                      # an icon's glory stays with the team he earned it for, fading slowly (Jordan's Bulls), retired or not
+            tot += ICON * sum(p * 0.5 ** ((y - s) / ICONHL) for s, p in HON.get(nm, {}).items() if s <= y and ys.get(s) == tid)
     return tot
 
 def teams_of(y):
@@ -359,7 +362,7 @@ pix = np.exp(np.log(size) - np.log(size).mean())
 out_t = [[t['id'], TM[t['id']]['nm'], TM[t['id']].get('c1', '#888').lstrip('#'), round(float(pix[i]) * 100), round(float(size[i]) * 100, 2),
           int(led[i]), int(ledp[i]), round(float(lam[i]) * 100), round(views(t['id']) / (RAPTORS if t['id'] == 'TOR' else 1))] for i, t in enumerate(teams)]
 meta = {'season': last, 'G': round(G, 2), 'D': D, 'K': K, 'FLOOR': FLOOR, 'SB': SB, 'OUT': OUT, 'NEAR': NEAR, 'D2': D2, 'R2': R2,
-        'K2': K2, 'LAM': [LAMLO, LAMHI], 'GLOB': GLOB, 'INERT': INERT, 'STARHL': STARHL, 'WS': WS, 'HL': HL, 'KEEP': KEEP, 'ADOPT': ADOPT, 'RAPTORS': RAPTORS, 'TOPN': TOPN, 'births': 2024,
+        'K2': K2, 'LAM': [LAMLO, LAMHI], 'GLOB': GLOB, 'INERT': INERT, 'STARHL': STARHL, 'ICON': ICON, 'ICONHL': ICONHL, 'WS': WS, 'HL': HL, 'KEEP': KEEP, 'ADOPT': ADOPT, 'RAPTORS': RAPTORS, 'TOPN': TOPN, 'births': 2024,
         'views': [k for k in sorted(WV['BOS']['m']) if k < datetime.date.today().strftime('%Y%m')][-36::35]}
 json.dump({'teams': out_t, 'c': outc, 'meta': meta}, open(os.path.join(site, 'fanmap.json'), 'w', encoding='utf8'), separators=(',', ':'))
 json.dump(hist, open(os.path.join(site, 'fanhist.json'), 'w', encoding='utf8'), separators=(',', ':'))

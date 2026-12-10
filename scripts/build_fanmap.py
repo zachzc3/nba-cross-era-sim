@@ -41,12 +41,26 @@ site, topo_p, pop_p, wiki_p, births_p = sys.argv[1:6]
 D, K, FLOOR, SB = 100.0, 2.4, 20.0, 0.25
 OUT, NEAR = 0.5, (50.0, 140.0)
 D2, R2, K2 = 800.0, 3.0, 1.5
-LAM0, LAMLO, LAMHI = 0.15, 0.06, 0.50
+LAM0, LAMLO, LAMHI = 0.15, 0.06, 0.80
 HL = 15.0
 KEEP, ADOPT = 0.5, 0.5
 RAPTORS = 0.35
-TOPN = 8
+TOPN = 7
+GFIX = 0.0
 FIRST = 1977
+STARHL = 8.0                        # a star's fame (MVPs, Finals MVPs, All-NBA teams) halves every STARHL seasons
+WS, WSN = 1.2, 0.08                 # weight of star power in a team's size, and in how national its following is
+GLOB = (1980, 2020, 0.08, 0.22)     # globalization: LAM0 runs from GLOB[2] in GLOB[0] to GLOB[3] by GLOB[1] (cable, League Pass, social media)
+LR = 0.25                           # how much recent winning makes a following national (the bandwagon)
+RW = (5, 2, 1)                      # weights of this season and the two before in recent winning
+WM, WL, WR = 1.5, 1.0, 2.0          # by season: weights of market, legacy, recent winning
+TW, TM_, TL, TR, TS = 1.5, 1.0, 1.0, 1.5, 0.75   # today: pageviews, market, legacy, recent winning, stars
+for _k in ('D', 'K', 'FLOOR', 'SB', 'OUT', 'D2', 'R2', 'K2', 'LAMLO', 'LAMHI', 'HL', 'KEEP', 'ADOPT', 'RAPTORS', 'STARHL', 'WS', 'WSN',
+           'WM', 'WL', 'WR', 'LR', 'TOPN', 'GFIX', 'TW', 'TM_', 'TL', 'TR', 'TS'):   # FM_<name>=value overrides, for tuning
+    if os.environ.get('FM_' + _k): globals()[_k] = float(os.environ['FM_' + _k])
+if os.environ.get('FM_RW'): RW = tuple(float(x) for x in os.environ['FM_RW'].split(','))
+if os.environ.get('FM_GLOB'): GLOB = tuple(float(x) for x in os.environ['FM_GLOB'].split(','))
+def lam0(y): return GLOB[2] + (GLOB[3] - GLOB[2]) * min(1.0, max(0.0, (y - GLOB[0]) / (GLOB[1] - GLOB[0])))
 
 S = json.load(open(os.path.join(site, 'seasons.json'), encoding='utf8'))
 TM = {t['id']: t for t in json.load(open(os.path.join(site, 'teams.json'), encoding='utf8'))}
@@ -148,6 +162,33 @@ def q_recent(r):
     fin = r['res'] in ('Lost Finals', 'Won NBA title')
     return (r['eloEnd'] - 1500) / 100 + 1.5 * bool(r['champ']) + 0.5 * fin
 
+# CHECK (not an input): Google Trends search interest by state for the 30 team topics, in 2008-09, 2011-12, 2015-16 and
+# Dec 2025-Nov 2026, each state's top four teams. These settings (LR, LAMHI, WR, RW, TOPN, TR, TW) cut the gap from 1.04
+# to 0.89 and match the state leader in 40, 38, 25 and 29 of 49 states. Search runs hotter for the season's big story (the
+# 73-9 Warriors top 37 states in 2015-16) than fandom does, so the model is left short of it on purpose.
+# star power: NBA is player-led. Each player's fame is his MVPs (4), Finals MVPs (2) and All-NBA teams (3, 2, 1), every
+# season counting half after STARHL seasons; it counts for the team he plays for that season (known from his honours that
+# season, or between two honours with the same team), so LeBron's following goes to Miami in 2011 and back in 2015.
+AW = json.load(open(os.path.join(site, 'awards.json'), encoding='utf8'))
+PTS = {'mvp': 4, 'fmvp': 2, 'alln1': 3, 'alln2': 2, 'alln3': 1}
+HON, PTEAM = {}, {}
+for k, y, nm, link, fid in AW:
+    if k in PTS:
+        HON.setdefault(nm, {}); HON[nm][y] = HON[nm].get(y, 0) + PTS[k]
+    if k.startswith('alln') and fid:
+        PTEAM.setdefault(nm, {})[y] = fid
+for nm, ys in PTEAM.items():                        # fill gaps between two honours with the same team
+    s_ = sorted(ys)
+    for a, b in zip(s_, s_[1:]):
+        if ys[a] == ys[b]:
+            for y in range(a + 1, b): ys[y] = ys[a]
+def star(tid, y):
+    tot = 0.0
+    for nm, ys in PTEAM.items():
+        if ys.get(y) == tid:
+            tot += sum(p * 0.5 ** ((y - s) / STARHL) for s, p in HON.get(nm, {}).items() if s <= y)
+    return tot
+
 def teams_of(y):
     out = []
     for r in S:
@@ -161,8 +202,8 @@ def teams_of(y):
             la, lo, _ = where(rr['nm'], s)
             k = 1.0 if (round(la), round(lo)) == here or abs(la - lat) + abs(lo - lon) < 1.5 else 0.3
             leg += k * 0.5 ** ((y - s) / HL) * q_season(rr)
-        rec = (3 * q_recent(r) + 2 * q_recent(SX.get((r['id'], y - 1))) + q_recent(SX.get((r['id'], y - 2)))) / 6
-        out.append({'id': r['id'], 'n': r['nm'], 'lat': lat, 'lon': lon, 'st': st, 'leg': max(0.3, leg), 'rec': rec})
+        rec = (RW[0] * q_recent(r) + RW[1] * q_recent(SX.get((r['id'], y - 1))) + RW[2] * q_recent(SX.get((r['id'], y - 2)))) / sum(RW)
+        out.append({'id': r['id'], 'n': r['nm'], 'lat': lat, 'lon': lon, 'st': st, 'leg': max(0.3, leg), 'rec': rec, 'star': star(r['id'], y)})
     return out
 
 def views(tid):
@@ -171,29 +212,32 @@ def views(tid):
     v = sum(m[k] for k in ks) / max(1, len(ks)) * 12
     return v * (RAPTORS if tid == 'TOR' else 1)
 
-def model(teams, today):
+def model(teams, today, y):
     n = len(teams)
     DM = np.stack([miles(LAT, LON, t['lat'], t['lon']) for t in teams])        # teams x counties
     for t, d in zip(teams, DM):
         t['mkt'] = float((POP / (1 + (d / 40.0) ** 3)).sum())
     z = lambda v: (np.array(v) - np.mean(v)) / (np.std(v) or 1)
     zM, zL, zR = z([math.log(t['mkt']) for t in teams]), z([math.log(t['leg'] + 1) for t in teams]), z([t['rec'] for t in teams])
+    zS = z([math.log(1 + t['star']) for t in teams])
+    hi = LAMHI + (lam0(y) - GLOB[2])                 # globalization lifts the ceiling too
     if today:
         lv = np.array([math.log(views(t['id'])) for t in teams]); lm = np.array([math.log(t['mkt']) for t in teams])
         zW = z(lv)
         sl = np.polyfit(lm, lv, 1); resid = z(lv - np.polyval(sl, lm))
-        lix = (2 * zW + 1 * zM + 1 * zL + 0.5 * zR) / 4.5
-        lam = np.clip(LAM0 + 0.08 * resid + 0.06 * zR + 0.04 * zL, LAMLO, LAMHI)
+        lix = (TW * zW + TM_ * zM + TL * zL + TR * zR + TS * zS) / (TW + TM_ + TL + TR + TS)
+        lam = np.clip(lam0(y) + 0.08 * resid + LR * zR + 0.04 * zL + WSN * zS, LAMLO, hi)
     else:
-        lix = (1.5 * zM + 1 * zL + 1 * zR) / 3.5
-        lam = np.clip(LAM0 + 0.08 * zR + 0.05 * zL, LAMLO, LAMHI)
+        lix = (WM * zM + WL * zL + WR * zR + WS * zS) / (WM + WL + WR + WS)
+        lam = np.clip(lam0(y) + LR * zR + 0.05 * zL + WSN * zS, LAMLO, hi)
     def shares(G):
         w = np.exp(G * lix); return w / w.sum()
     lo, hi = 0.05, 10.0
     for _ in range(60):
         G = (lo + hi) / 2
-        if np.sort(shares(G))[::-1][:TOPN].sum() < 0.5: lo = G
+        if np.sort(shares(G))[::-1][:int(TOPN)].sum() < 0.5: lo = G
         else: hi = G
+    if GFIX: G = GFIX                                # a fixed concentration instead: a runaway favourite can take more than its usual share
     size = shares(G)
     F = np.zeros((NC, n))
     for i, t in enumerate(teams):
@@ -203,7 +247,7 @@ def model(teams, today):
         near = np.clip((NEAR[1] - d) / (NEAR[1] - NEAR[0]), 0, 1)
         stf = np.where(out_st, OUT + (1 - OUT) * near, 1.0)
         lw = stf / (1 + (d / dl) ** K); lw /= (lw * POP).sum()
-        d2 = D2 * R2 ** ((lam[i] - LAMLO) / (LAMHI - LAMLO))
+        d2 = D2 * R2 ** min(1.0, (lam[i] - LAMLO) / (LAMHI - LAMLO))
         nw = 1 / (1 + (d / d2) ** K2); nw /= (nw * POP).sum()
         F[:, i] = size[i] * (lam[i] * nw + (1 - lam[i]) * lw)
     # transplants
@@ -230,24 +274,35 @@ def summary(F2):
     lead = order[:, 0]; marg = sh[np.arange(NC), lead] - sh[np.arange(NC), order[:, 1]]
     return sh, order, lead, marg
 
+CAL = {}                                          # FM_CAL=file: each team's share by state, for checking against search interest
+def cal(key, teams, F2):
+    if not os.environ.get('FM_CAL'): return
+    for k, a in enumerate(ABBR2):
+        r = STATE_ROWS[k]
+        if not len(r): continue
+        v = (F2[r] * POP[r, None]).sum(0); v /= v.sum()
+        CAL.setdefault(key, {})[a] = {t['id']: round(float(v[i]), 5) for i, t in enumerate(teams)}
 # ---- every season
 hist = {'f': [c['f'] for c in US], 'pop': [int(p) for p in POP], 'y': {}}
 last = max(r['s'] for r in S)
 for y in range(FIRST, last + 1):
     teams = teams_of(y)
-    F2, size, lam, G = model(teams, False)
+    F2, size, lam, G = model(teams, False, y)
     sh, order, lead, marg = summary(F2)
+    if y in (2009, 2012, 2016): cal(str(y), teams, F2)
     n = len(teams)
     led = np.bincount(lead, minlength=n); ledp = np.bincount(lead, weights=POP, minlength=n)
     hist['y'][y] = {'t': [[t['id'], round(float(size[i]) * 100, 2), int(led[i]), int(ledp[i]), round(float(lam[i]) * 100)] for i, t in enumerate(teams)],
                     'l': ''.join(chr(48 + int(i)) + str(min(9, int(m * 20))) for i, m in zip(lead, marg))}
     top = sorted(hist['y'][y]['t'], key=lambda r: -r[1])[:5]
-    if y % 5 == 0 or y == last: print(y, 'G', round(G, 2), ', '.join(f'{r[0]} {r[1]}%/{r[2]}' for r in top))
+    if y % 5 == 0 or y in (1998, 2012, 2013) or y == last: print(y, 'G', round(G, 2), ', '.join(f'{r[0]} {r[1]}%/{r[2]}' for r in top))
 
 # ---- today, with pageviews
 teams = teams_of(last)
-F2, size, lam, G = model(teams, True)
+F2, size, lam, G = model(teams, True, last)
 sh, order, lead, marg = summary(F2)
+cal('2026', teams, F2)
+if CAL: json.dump(CAL, open(os.environ['FM_CAL'], 'w'))
 n = len(teams)
 led = np.bincount(lead, minlength=n); ledp = np.bincount(lead, weights=POP, minlength=n)
 outc = {}
@@ -258,7 +313,7 @@ pix = np.exp(np.log(size) - np.log(size).mean())
 out_t = [[t['id'], TM[t['id']]['nm'], TM[t['id']].get('c1', '#888').lstrip('#'), round(float(pix[i]) * 100), round(float(size[i]) * 100, 2),
           int(led[i]), int(ledp[i]), round(float(lam[i]) * 100), round(views(t['id']) / (RAPTORS if t['id'] == 'TOR' else 1))] for i, t in enumerate(teams)]
 meta = {'season': last, 'G': round(G, 2), 'D': D, 'K': K, 'FLOOR': FLOOR, 'SB': SB, 'OUT': OUT, 'NEAR': NEAR, 'D2': D2, 'R2': R2,
-        'K2': K2, 'LAM': [LAMLO, LAMHI], 'HL': HL, 'KEEP': KEEP, 'ADOPT': ADOPT, 'RAPTORS': RAPTORS, 'TOPN': TOPN, 'births': 2024,
+        'K2': K2, 'LAM': [LAMLO, LAMHI], 'GLOB': GLOB, 'STARHL': STARHL, 'WS': WS, 'HL': HL, 'KEEP': KEEP, 'ADOPT': ADOPT, 'RAPTORS': RAPTORS, 'TOPN': TOPN, 'births': 2024,
         'views': [k for k in sorted(WV['BOS']['m']) if k < datetime.date.today().strftime('%Y%m')][-36::35]}
 json.dump({'teams': out_t, 'c': outc, 'meta': meta}, open(os.path.join(site, 'fanmap.json'), 'w', encoding='utf8'), separators=(',', ':'))
 json.dump(hist, open(os.path.join(site, 'fanhist.json'), 'w', encoding='utf8'), separators=(',', ':'))

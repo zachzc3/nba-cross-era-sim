@@ -96,7 +96,7 @@ footer{color:var(--mute);font-size:13px}
 @media(max-width:760px){.pick,.teams,.grid2{grid-template-columns:minmax(0,1fr)}.vs{padding:0;text-align:center}.tm.b{grid-template-columns:minmax(0,1fr) auto;text-align:left}.tm.b .sc{order:0}.facts,.facts.six{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.efig{height:320px}}
 </style>
 <script>/* bump DATA_V whenever a .json data file changes, so browsers fetch the new copy */
-const DATA_V='20261210h';</script>
+const DATA_V='20261210i';</script>
 </head>
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap">
@@ -269,10 +269,16 @@ const DATA_V='20261210h';</script>
 </div></main>
 
 <main class="band" style="padding-top:0" id="vTv" hidden><div class="wrap">
+<div class="card" style="margin-top:16px"><h2>Ratings tracker: game by game</h2>
+<div class="ectl" style="margin-top:6px"><div class="sm"><label for="trSeason">Season</label><select id="trSeason"></select></div><div class="grow" style="flex:0 1 300px"><label for="trTeam">Team</label><select id="trTeam"><option value="">Every team</option></select></div><div><label>Games</label><div class="seg" id="trKind"><button data-v="all" aria-pressed="true">All</button><button data-v="reg" aria-pressed="false">Regular season</button><button data-v="po" aria-pressed="false">Playoffs</button></div></div></div>
+<p class="note" style="margin:10px 0 8px" id="trNote">Loading…</p><div class="fig" style="min-height:240px"><svg id="trSvg" role="img" aria-label="Audience of each game this season by date"></svg><div class="tip" id="trTip" hidden></div></div>
+<div class="scroll" style="max-height:420px;margin-top:10px"><table class="click" id="trTbl"></table></div></div>
+<div class="card" style="margin-top:20px"><h2>Who draws: team audiences</h2><p class="note" style="margin:0 0 8px" id="trTeamNote"></p><div class="scroll"><table class="click" id="trTeams"></table></div></div>
+<div class="card" style="margin-top:20px"><h2>Latest ratings reports</h2><p class="note" style="margin:0 0 8px">The newest stories in Sports Media Watch’s <a href="https://www.sportsmediawatch.com/tag/nba-ratings/" target="_blank" rel="noopener">NBA ratings</a> coverage when this page was last built (<span id="trBuilt"></span>). Each game above links to the report its audience came from.</p><ul id="trLatest" style="margin:0;padding-left:18px;line-height:1.7"></ul></div>
 <div class="card" style="margin-top:16px"><h2>NBA Finals audiences, every year since 1974</h2><p class="note" style="margin:0 0 8px" id="tvNote">Loading…</p><div class="fig" style="min-height:260px"><svg id="tvSvg" role="img" aria-label="NBA Finals TV rating by year"></svg><div class="tip" id="tvTip" hidden></div></div></div>
 <div class="card" style="margin-top:20px"><h2>Franchises in the spotlight</h2><p class="note" style="margin:0 0 8px">Finals the team played on US network TV since 1974, their average rating, the biggest audience it drew, and its <b>spotlight</b> on the fan map today: each Finals counts its rating over the median Finals (<span id="tvMed"></span>) for the champion, half for the runner-up, fading by half every few seasons. Tap a row for the team's history.</p><div class="scroll"><table class="click" id="tvTeams"></table></div></div>
 <div class="card" style="margin-top:20px"><h2>Every Finals</h2><p class="note" style="margin:0 0 8px">Rating = share of US TV households watching the average game; share = of those with a TV on. Viewers are averaged over the series. From 2020 on Nielsen counts out-of-home viewing and, from 2025–26, streaming and big-data panels, so figures across eras are not exactly alike. Tap a row for the champion's season.</p><div class="scroll"><table class="click" id="tvTbl"></table></div></div>
-<p class="note" style="margin-top:12px">Source: Wikipedia, “<a href="https://en.wikipedia.org/wiki/NBA_Finals_television_ratings" target="_blank" rel="noopener">NBA Finals television ratings</a>” (CC BY-SA 4.0), which compiles Nielsen figures. The fan map uses these audiences: a Finals watched by more people spreads its two teams’ followings further.</p>
+<p class="note" style="margin-top:12px">Sources: game-by-game audiences since 2010–11 are Nielsen figures as <a href="https://www.sportsmediawatch.com/tag/nba-ratings/" target="_blank" rel="noopener">Sports Media Watch</a> reported them in its NBA ratings stories, each linked to its story; matchups and dates are this site’s own. Finals series averages: Wikipedia, “<a href="https://en.wikipedia.org/wiki/NBA_Finals_television_ratings" target="_blank" rel="noopener">NBA Finals television ratings</a>” (CC BY-SA 4.0), which compiles Nielsen figures. The fan map uses these audiences: a Finals watched by more people spreads its two teams’ followings further.</p>
 </div></main>
 <main class="band" style="padding-top:0" id="vUp" hidden><div class="wrap">
 <div class="ectl">
@@ -337,7 +343,7 @@ fans:'A model, not a survey: each county split among NBA teams by distance, mark
 awards:'Every NBA and ABA season award (MVP, Finals MVP, Rookie, Defensive Player, Sixth Man, Most Improved, Coach of the Year and more) and every All-NBA, All-Defensive and All-ABA team, with the winner’s team that season.',
 draft:'Every BAA and NBA draft pick since 1947, by year and by franchise, with the players who became Hall of Famers, All-Stars and Rookies of the Year.',
 upsets:'The games Elo was surest about, and got wrong.',
-tv:'How many Americans watched every NBA Finals since 1974, and which franchises drew them. The fan map counts these audiences: a Finals the whole country watched spreads its teams’ followings further.'};
+tv:'Track this season’s TV audiences game by game, and how many Americans watched every NBA Finals since 1974. The fan map counts these audiences: a Finals the whole country watched spreads its teams’ followings further.'};
 function route(){
   const parts=location.hash.slice(1).split('/');let v=parts[0]||'sim';if(!VIEWS[v])v='sim';
   for(const [k,id] of Object.entries(VIEWS))$(id).hidden=k!==v;
@@ -849,10 +855,60 @@ function drawFm(){
 }
 
 /* ---------------- TV ratings: ratings.json from scripts/ratings.py (Wikipedia, Nielsen figures) ---------------- */
-let TVR=null,TVP=null;
+let TVR=null,TVP=null,TR=null;
 function routeTv(){
-  TVP=TVP||Promise.all([J('ratings.json'),J('fanmap.json')]);
-  TVP.then(([r,fm])=>{TVR=r;drawTv(fm)}).catch(e=>{$('tvNote').textContent='Could not load the ratings: '+e.message});
+  TVP=TVP||Promise.all([J('ratings.json'),J('fanmap.json'),J('smw.json')]);
+  TVP.then(([r,fm,sm])=>{TVR=r;drawTv(fm);if(!TR)setupTr(sm);drawTr()}).catch(e=>{$('tvNote').textContent=$('trNote').textContent='Could not load the ratings: '+e.message});
+}
+/* ratings tracker: smw.json from scripts/build_smw.py (Sports Media Watch's reports, Nielsen figures)
+   g rows: [season, date, away, home, viewers M, network, window?, adobe?, playoff round, article index] */
+const trM=v=>v>=10?v.toFixed(1)+'M':v>=1?v.toFixed(2)+'M':Math.round(v*1000)+'K';
+const trD=(d,y)=>new Date(d+'T12:00:00').toLocaleDateString('en-US',y?{month:'short',day:'numeric',year:'numeric'}:{month:'short',day:'numeric'});
+function setupTr(sm){
+  TR=sm;TR.g=TR.g.map(r=>({s:r[0],d:r[1],a:r[2],h:r[3],v:r[4],net:r[5],w:r[6],ad:r[7],po:r[8],src:TR.a[r[9]]}));
+  const ys=[...new Set(TR.g.map(x=>x.s))].sort((a,b)=>b-a);
+  $('trSeason').innerHTML=ys.map(y=>`<option value="${y}">${sl(y)}</option>`).join('');
+  teamOptions($('trTeam'));
+  for(const id of ['trSeason','trTeam'])$(id).onchange=drawTr;
+  seg('trKind',drawTr);
+  $('trBuilt').textContent=trD(TR.built,1);
+  $('trLatest').innerHTML=TR.latest.map(([d,t,u])=>`<li><span class="note">${trD(d,1)}</span> · <a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('');
+  $('trTbl').onclick=e=>{if(e.target.closest('a'))return;const tr=e.target.closest('tr[data-k]');if(tr){const [id,y]=tr.dataset.k.split('|');go(`season/${id}/${y}`)}};
+  $('trTeams').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)go('team/'+tr.dataset.id)};
+}
+function drawTr(){
+  const s=+$('trSeason').value,tm=$('trTeam').value,kind=segv('trKind');
+  const ok=x=>(kind==='all'||(kind==='po')===!!x.po)&&(!tm||x.a===tm||x.h===tm);
+  const L=TR.g.filter(x=>x.s===s&&ok(x)).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.v-a.v);
+  const reg=x=>!x.po&&!x.w, avg=a=>a.length?a.reduce((t,x)=>t+x.v,0)/a.length:0;
+  // season to date against the same point a year earlier (regular-season single games only)
+  let cmp='';
+  const all=TR.g.filter(x=>x.s===s),last=all.filter(reg).map(x=>x.d).sort().at(-1)||'';
+  if(!tm&&kind!=='po'&&last){const prevTo=(+last.slice(0,4)-1)+last.slice(4),a=all.filter(reg),b=TR.g.filter(x=>x.s===s-1&&reg(x)&&x.d<=prevTo);
+    if(a.length>=5&&b.length>=5){const ch=avg(a)/avg(b)-1;cmp=` Through ${trD(last)}, the average regular-season game with a reported audience drew <b>${trM(avg(a))}</b>, ${ch>=0?'up':'down'} ${Math.abs(Math.round(ch*100))}% from ${trM(avg(b))} at the same point of ${sl(s-1)}.`}}
+  const top=L.reduce((m,x)=>!m||x.v>m.v?x:m,null);
+  $('trNote').innerHTML=L.length?`<b>${L.length}</b> ${kind==='po'?'playoff ':kind==='reg'?'regular-season ':''}game${L.length>1?'s':''}${tm?' involving the '+esc(tname(tm,s)):''} in ${sl(s)} with a national audience Sports Media Watch reported. Most watched: <b>${esc(tname(top.a,s))} at ${esc(tname(top.h,s))}</b>, ${trD(top.d,1)}${top.po?' ('+PO[top.po]+')':''}, ${trM(top.v)}.${cmp} Each dot is a game (log scale), in the home team’s colour; ringed dots are playoffs. Most reports cover national TV games only (ESPN, ABC, TNT, NBC, Prime Video), so local broadcasts are not here.`:`No reported audiences for ${sl(s)}${tm?' involving the '+esc(tname(tm,s)):''}.`;
+  // chart: viewers by date, log scale
+  const svg=$('trSvg'),W=svg.clientWidth||900,H=240,pad={l:44,r:10,t:10,b:24};
+  const pts=L.slice().sort((a,b)=>a.d<b.d?-1:1),t0=new Date(`${s-1}-10-01T12:00:00`),t1=new Date(`${s}-06-30T12:00:00`);
+  const vmin=.3,vmax=Math.max(10,...pts.map(x=>x.v))*1.1,X=d=>pad.l+(new Date(d+'T12:00:00')-t0)/(t1-t0)*(W-pad.l-pad.r),Y=v=>pad.t+(1-Math.log(Math.max(v,vmin)/vmin)/Math.log(vmax/vmin))*(H-pad.t-pad.b);
+  let h='<g class="axis grid">';for(const v of [.5,1,2,5,10,20,30])if(v<vmax)h+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${pad.l-6}" y="${Y(v)+4}" text-anchor="end">${v}M</text>`;
+  for(let m=0;m<9;m++){const dt=new Date(s-1,9+m,1),iso=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-01`;h+=`<text x="${X(iso)+4}" y="${H-6}">${dt.toLocaleDateString('en-US',{month:'short'})}</text>`}
+  h+='</g>';
+  for(const x of pts){const c=(TM[x.h]||{}).c1||'var(--acc)';h+=x.po?`<circle cx="${X(x.d).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="4.5" fill="${c}" stroke="var(--ink)" stroke-width="1.5"/>`:`<circle cx="${X(x.d).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="3.5" fill="${c}" opacity=".85"/>`}
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=h;
+  svg.onmousemove=e=>{const bb=svg.getBoundingClientRect(),mx=(e.clientX-bb.left)*W/bb.width,my=(e.clientY-bb.top)*H/bb.height;let b=null,bd=1e9;
+    for(const x of pts){const dd=(X(x.d)-mx)**2+(Y(x.v)-my)**2;if(dd<bd){bd=dd;b=x}}const tip=$('trTip');if(!b||bd>400){tip.hidden=true;return}
+    tip.hidden=false;tip.innerHTML=`<b>${esc(tname(b.a,s))} at ${esc(tname(b.h,s))}</b><br>${trD(b.d,1)}${b.po?' · '+PO[b.po]:''}${b.net?' · '+b.net:''}<br>${trM(b.v)} viewers${b.w?' (window average)':''}`};
+  svg.onmouseleave=()=>$('trTip').hidden=true;
+  // game table
+  const vm=Math.max(1,...L.map(x=>x.v));
+  $('trTbl').innerHTML=`<thead><tr><th class="l">Date</th><th class="l">Game</th><th class="l">Network</th><th class="l">Viewers</th><th class="l">Source</th></tr></thead><tbody>${L.map(x=>`<tr data-k="${x.h}|${s}"><td class="l">${trD(x.d,1)}</td><td class="l">${logo(x.a)}${esc(tname(x.a,s))} at ${logo(x.h)}${esc(tname(x.h,s))}${x.po?` <span class="note">${PO[x.po]}</span>`:''}</td><td class="l">${esc(x.net)||'–'}</td><td class="l"><span style="display:inline-block;height:10px;width:${(x.v/vm*110).toFixed(0)}px;background:${(TM[x.h]||{}).c1||'var(--acc)'};margin-right:6px;vertical-align:middle"></span>${trM(x.v)}${x.w?'<sup title="Average of the regional window this game led">w</sup>':''}${x.ad?'<sup title="Includes streaming tracked by Adobe Analytics">+</sup>':''}</td><td class="l"><a href="${esc(x.src[2])}" target="_blank" rel="noopener" title="${esc(x.src[1])}">SMW, ${trD(x.src[0])}</a></td></tr>`).join('')}</tbody>`;
+  // team draw for the season and game kind (window averages left out)
+  const by={};for(const x of TR.g){if(x.s!==s||x.w||!(kind==='all'||(kind==='po')===!!x.po))continue;for(const t of [x.a,x.h]){const b=by[t]=by[t]||{n:0,sum:0,best:null};b.n++;b.sum+=x.v;if(!b.best||x.v>b.best.v)b.best=x}}
+  const rows=Object.entries(by).sort((a,b)=>b[1].sum/b[1].n-a[1].sum/a[1].n);
+  $('trTeamNote').innerHTML=`${sl(s)}, ${kind==='po'?'playoff games':kind==='reg'?'regular-season games':'all games'} with a reported audience, by each team’s average (window averages left out). A team with few national games is ranked on few figures, and a playoff run lifts its average: compare teams on regular-season games. Tap a row for the team's history.`;
+  $('trTeams').innerHTML=`<thead><tr><th>#</th><th class="l">Team</th><th>Games</th><th>Average</th><th class="l">Biggest audience</th></tr></thead><tbody>${rows.map(([t,b],i)=>`<tr data-id="${t}"${t===tm?' style="font-weight:700"':''}><td>${i+1}</td><td class="l">${logo(t)}${esc(tname(t,s))}</td><td>${b.n}</td><td>${trM(b.sum/b.n)}</td><td class="l">${trM(b.best.v)}: ${esc(tname(b.best.a===t?b.best.h:b.best.a,s))}, ${trD(b.best.d)}${b.best.po?' ('+PO[b.best.po]+')':''}</td></tr>`).join('')}</tbody>`;
 }
 function drawTv(fm){
   const R=TVR,ys=Object.keys(R).map(Number).sort((a,b)=>a-b),rt=y=>R[y].rating||(R[y].viewers?R[y].viewers/1.6:0);

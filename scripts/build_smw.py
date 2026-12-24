@@ -67,6 +67,7 @@ SKIP = re.compile(r'last (year|season)|a year (ago|earlier)|previous|\bsince\b|p
                   r'\balt|simulcast|season average|averaging|\bfrom\b|%|trail|behind|\brank|\bvs\.? (the )?same|same (week|night|game)', re.I)
 PRESKIP = re.compile(r'(last (year|season)|a year (ago|earlier)|previous|\bsince\b|\b(?:from|than|by|behind|trailing|'
                      r'surpass\w*|top\w*|compared to|versus|vs\.?|like|over)\s+(?:the\s+)?(?:\w+\s+)?)$', re.I)
+RECORD = re.compile(r'\b(previous|prior|former|old)\b[^.;,]{0,30}$', re.I)
 YEAR = re.compile(r'\b(19[5-9]\d|20[0-3]\d)\b')
 AFTER = re.compile(r'^\s*(viewers\s*)?(for|rising)\b|^[^.;]{0,25}\b(Spanish|ESPN Deportes|peak)', re.I)
 WINDOW = re.compile(r'\b(most markets|window|doubleheader|regional|Coast 2 Coast|featuring)\b', re.I)
@@ -156,6 +157,8 @@ for pi, p in enumerate(posts):
             adobe = bool(re.search(r'Adobe', fw.group(2) + post[:120]))
         elif f:
             why = 'pre skip' if SKIP.search(pre[f.start():]) else ''
+            if RECORD.search(pre[:f.start()]) or any(int(y) not in (d.year, d.year - 1) for y in YEAR.findall(post)):
+                why = 'earlier game'                     # "the previous high of 2.17 million for Pelicans-Lakers ... in 2023"
             if not why:
                 v = float(f.group(1))
         else:

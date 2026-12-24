@@ -31,7 +31,8 @@ Live: https://zachzc3.github.io/nba-cross-era-sim/
 | --- | --- | --- |
 | FiveThirtyEight, [`nba_elo.csv`](https://github.com/fivethirtyeight/data/tree/master/nba-elo) (the Internet Archive's copy of March 2025, since the original link now redirects) | Game dates, teams, scores, neutral-site and playoff flags, 1946–47 to the 2023 Finals, BAA, NBA and ABA | CC BY 4.0 |
 | FiveThirtyEight, [`nbaallelo.csv`](https://github.com/fivethirtyeight/data/tree/master/nba-elo) | Which team codes belong to which franchise (`fran_id`) | CC BY 4.0 |
-| Wikipedia, team-season articles (for example *2024–25 Boston Celtics season*) | Game logs from 2023–24 on: date, opponent, home or road, score, playoff round | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Wikipedia, team-season articles (for example *2024–25 Boston Celtics season*) | Game logs from 2023–24 to 2025–26: date, opponent, home or road, score, playoff round; a cross-check from 2026–27 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| ESPN's public scoreboard API (`site.api.espn.com`, read by `scripts/refresh.py`) | Results of the current season, from 2026–27 | Scores are facts; not openly licensed |
 | Wikipedia, franchise articles | Franchise names by season | CC BY-SA 4.0 |
 | [KnowRivalry](https://knowrivalry.com/league/nba/) (UMass Amherst fan-rivalry survey), NBA team pages | Rivalry points: how many of 100 points each fan base gives each rival | CC BY-SA 4.0 ("Data are free for use by others with attribution") |
 | [us-atlas](https://github.com/topojson/us-atlas) (Census cartographic boundaries) | County and state shapes (`counties.json`) | ISC |
@@ -44,7 +45,7 @@ Live: https://zachzc3.github.io/nba-cross-era-sim/
 | Wikipedia, the award articles ("NBA Most Valuable Player Award" and so on, "All-NBA Team", "NBA All-Defensive Team", and "ABA awards and honors") | Winner, season and team of each award and All-NBA / All-Defensive / All-ABA selection | CC BY-SA 4.0 |
 | Wikipedia, team-season articles' infoboxes, and head coaches' articles | Head coach of every team-season; each coach's record when a team changed coaches mid-season | CC BY-SA 4.0 |
 
-FiveThirtyEight's data notes that its game information came from Basketball-Reference; FiveThirtyEight publishes the file under CC BY 4.0. 538's own Elo, CARM-Elo and RAPTOR columns are not read: Elo is computed here. No betting data is used. No openly licensed dataset of NBA results after June 2023 was found (NBA.com, ESPN and Basketball-Reference are not openly licensed), so 2023–24 onward comes from Wikipedia's game logs. Raw downloads live in `raw/` (git-ignored).
+FiveThirtyEight's data notes that its game information came from Basketball-Reference; FiveThirtyEight publishes the file under CC BY 4.0. 538's own Elo, CARM-Elo and RAPTOR columns are not read: Elo is computed here. No betting data is used. No openly licensed dataset of NBA results after June 2023 was found (NBA.com, ESPN and Basketball-Reference are not openly licensed), so 2023–24 to 2025–26 come from Wikipedia's game logs. For 2026–27 those logs had six wrong scores, one game with home and road swapped and one the build could not read by late December, so the weekly refresh takes results from ESPN and reports where Wikipedia differs. Raw downloads live in `raw/` (git-ignored).
 
 **How good is the Wikipedia data?** Every game appears on both teams' pages, so the build pairs the two rows and compares them. For 2023–24 to 2026–27 so far: 5,614 games, every team at 82 regular-season games in each finished season, and the playoff game counts match each series. The two pages disagree on the score in 48 games (on the winner in 6), on home and road in 42 (settled by which team's arena it was) and on the date in 13; in a score disagreement the page whose own win/loss marker matches its score wins, otherwise the home team's page. 122 games appear on one page only, most of them recent games of 2026–27 not yet entered on the other page. As a check, the 2022–23 pages were compared with 538: 1,314 games match, 7 have a different score (most by 1 to 3 points). The NBA Cup final is left out, since it does not count in the standings.
 
@@ -74,6 +75,8 @@ python -I scripts/build.py raw .
 
 `scripts/fetch_wiki.py` downloads the team-season articles' wikitext from the Wikipedia API (25 titles a request, one request at a time). `scripts/build.py` writes `coaches.json` (coach names), `rivals.json` (KnowRivalry pairs: team, rival, each fan base's points), `draft.json` (picks, parsed by `scripts/draft.py`; the page loads it only on the Draft tab), `awards.json` (award winners, parsed by `scripts/awards.py`; loaded only on the Awards tab), `games.json` (every game: season, date, home, away, scores, neutral, playoff round, both teams' Elo before and after, home win chance), `seasons.json` (every team-season), `champions.json`, `teams.json` and `meta.json`. `scripts/franchises.py` holds franchise names by season, team codes, colours and leagues. After changing any `.json` file, bump `DATA_V` near the top of `index.html`.
 
+**Weekly refresh:** `python -I scripts/refresh.py` updates the current season from a fresh clone; the steps are in [REFRESH.md](REFRESH.md). A full rebuild with `scripts/build.py` reads every season since 2023–24 from Wikipedia, so it brings Wikipedia's errors in the current season back: run the refresh after it.
+
 ## How the ratings are built
 
 - **Elo**: teams that started by 1949–50 start at 1500, as do the ABA's first teams in 1967–68; later expansion teams start at 1300. K = 20 with 538's NBA margin-of-victory multiplier, 100 Elo of home court, and a quarter of the way back to 1505 each offseason. Franchises keep their rating through moves and renames (the 1988–2002 Charlotte Hornets count as today's Charlotte franchise, as the NBA counts them).
@@ -81,7 +84,7 @@ python -I scripts/build.py raw .
 - **Points rating**: per season and league, a ridge fit of every team's points scored and allowed, adjusted for opponent and home court, margins capped at 40. Offense and defense are points per game better than an average team that season.
 - **Simulation**: the Elo spread is the Elo gap × 0.035 points (1 point ≈ 28 Elo), fitted to all games since the 1976 merger; the blend averages it with the points-rating spread. Margins are drawn from a normal curve with the residual spread of real results since 1976 (12.2 points); a tied game goes to overtime.
 
-**Caveat:** every rating measures a team against its own league that season, so comparing eras assumes the average team stayed equally good. 2026–27 data runs through games of December 8, 2026.
+**Caveat:** every rating measures a team against its own league that season, so comparing eras assumes the average team stayed equally good. 2026–27 data runs through games of December 23, 2026.
 
 ## Next steps
 

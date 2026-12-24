@@ -14,6 +14,8 @@ Only these files may change: `games.json`, `seasons.json`, `champions.json`, `te
 python3 -I scripts/refresh.py
 ```
 
+Don't add `--since` on a scheduled run: it changes earlier seasons.
+
 Read the last line:
 
 - **`UPDATED`**: go on to step 3.

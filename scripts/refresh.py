@@ -2,10 +2,11 @@
 
 python3 -I scripts/refresh.py            # check, then update the site files
 python3 -I scripts/refresh.py --dry-run  # check and report, change nothing
+python3 -I scripts/refresh.py --since 2024  # also re-read finished seasons (2023-24 on) from ESPN
 
 Needs numpy. Everything is built in raw/stage and checked there; the site files are only written if every check passes.
 
-- Earlier seasons come from the games.json and seasons.json already in this repo and are never changed.
+- Earlier seasons come from the games.json and seasons.json already in this repo and are never changed (but for --since).
 - This season's results come from ESPN's scoreboard, a month at a time, and are compared with the game logs in Wikipedia's
   team-season articles: those are typed in by hand, and each one has a few wrong scores. Differences are reported.
 - Coaches: the infoboxes of the same Wikipedia articles. If Wikipedia can't be read, published coaches are kept.
@@ -167,8 +168,31 @@ def carry_coaches(cur, seasons, old):
             r['co'] = [[co[0][0], r['w'], r['l']]] if len(co) == 1 else [[c[0], None, None] for c in co]
 
 
-def stage_games(cur, old):
+def reread(since, cur, old):
+    """The published games with the finished seasons from `since` on corrected from ESPN, and the corrections.
+    Every game must pair up; ESPN misses some neutral sites, so published flags stay."""
+    num = lambda d: date.fromisoformat(d).toordinal()
+    out, fixed = [g for g in old if g[0] < since or g[0] >= cur], []
+    for y in range(since, cur):
+        left = [g for g in old if g[0] == y]
+        for e in espn_games(y):
+            near = [g for g in left if {g[2], g[3]} == {e['home'], e['away']} and abs(num(g[1]) - num(e['date'])) <= 3]
+            if not near:
+                fail(f'{y}: a game on ESPN is not published: {e}')
+            g = min(near, key=lambda g: (abs(num(g[1]) - num(e['date'])), g[2] != e['home']))
+            left.remove(g)
+            n = [y, e['date'], e['home'], e['away'], e['hs'], e['as_'], int(e['neutral'] or g[6]), e['po']]
+            if n != g[:8]:
+                fixed.append((g, n))
+            out.append(n + g[8:])
+        if left:
+            fail(f'{y}: {len(left)} published games are not on ESPN, e.g. {left[0][:8]}')
+    return sorted(out, key=lambda g: (g[1], g[2])), fixed
+
+
+def stage_games(cur, old, since):
     """Build the score files in raw/stage and check them against the published ones."""
+    old, repaired = reread(since, cur, old) if since < cur else (old, [])
     try:
         games = espn_games(cur)
     except RuntimeError as e:
@@ -200,17 +224,21 @@ def stage_games(cur, old):
     save('meta.json', meta)
     save('coaches.json', {**load(ROOT, 'coaches.json'), **names})
     # earlier seasons: rebuilt the same (bar rounding on another computer), then kept exactly as published
-    a, b = [g for g in old if g[0] < cur], [g for g in new if g[0] < cur]
+    a, b = [g for g in old if g[0] < since], [g for g in new if g[0] < since]
     if len(a) != len(b) or any(x[:8] != y[:8] or max(abs(p - q) for p, q in zip(x[8:], y[8:])) > 0.11 for x, y in zip(a, b)):
         fail('games before this season would change')
     num = ('w', 'l', 'pw', 'pl', 'pf', 'pa', 'g', 'eloStart', 'eloEnd', 'peak', 'low', 'off', 'def', 'mu')
     for r in S:
         o = pub.get((r['id'], r['s']))
-        if r['s'] < cur and (not o or r['res'] != o['res'] or any(abs(r[k] - o[k]) > 0.11 for k in num)):
+        if since <= r['s'] < cur:
+            if not o or r['res'] != o['res'] or (len(o['co']) != 1 and (r['w'], r['l']) != (o['w'], o['l'])):
+                fail(f'a finished season would change its result: {o} -> {r}')
+            r['co'] = [[o['co'][0][0], r['w'], r['l']]] if len(o['co']) == 1 else o['co']
+        elif r['s'] < cur and (not o or r['res'] != o['res'] or any(abs(r[k] - o[k]) > 0.11 for k in num)):
             fail(f'an earlier season would change: {o} -> {r}')
-    save('games.json', a + [g for g in new if g[0] == cur])
+    save('games.json', a + [g for g in new if g[0] >= since])
     mine = [r for r in S if r['s'] == cur]
-    save('seasons.json', [r for r in oldS if r['s'] < cur] + mine)
+    save('seasons.json', [r for r in oldS if r['s'] < since] + [r for r in S if since <= r['s'] < cur] + mine)
 
     today = date.today().isoformat()
     season = [g for g in new if g[0] == cur]
@@ -237,7 +265,7 @@ def stage_games(cur, old):
     moved = [f"{r['nm']}: {', '.join(was.get(r['id'], []))} -> {', '.join(c[0] for c in r['co'])}" for r in mine
              if [c[0] for c in r['co']] != was.get(r['id'])]
     return dict(added=left, fixed=fixed, coaches=moved, wiki=wiki is not None, diffs=diffs, absent=absent, meta=meta,
-                other=mine != [r for r in oldS if r['s'] == cur])
+                other=mine != [r for r in oldS if r['s'] == cur], repaired=repaired)
 
 
 def stage_tv(cur):
@@ -309,7 +337,10 @@ def main():
         shutil.copytree(os.path.join(ROOT, 'logos'), os.path.join(STAGE, 'logos'))
     old = load(ROOT, 'games.json')
     cur = load(ROOT, 'meta.json')['lastSeason']
-    r = stage_games(cur, old)
+    since = int(sys.argv[sys.argv.index('--since') + 1]) if '--since' in sys.argv else cur
+    if not build.LAST_538 < since <= cur:
+        fail(f'--since takes a season from {build.LAST_538 + 1} to {cur}')
+    r = stage_games(cur, old, since)
     tv = stage_tv(cur)
 
     print('\n=== Report ===')
@@ -319,7 +350,7 @@ def main():
         print('  ' + line(g))
     if len(r['added']) > 10:
         print('  (the last 10)')
-    for o, g in r['fixed']:
+    for o, g in r['repaired'] + r['fixed']:
         print(f'Corrected: {line(o)}  ->  {line(g)}')
     if r['wiki']:
         print(f"Wikipedia differs from ESPN in {len(r['diffs'])} games and lacks {r['absent']}")
@@ -337,7 +368,7 @@ def main():
     last = r['meta']['lastDate']
     if any(c['s'] == cur for c in load(STAGE, 'champions.json')):
         print(f'SEASON OVER: the {cur} Finals are done, so the weekly schedule can stop.')
-    games, seen = bool(r['added'] or r['fixed'] or r['other']), bool(tv and any(tv))
+    games, seen = bool(r['added'] or r['fixed'] or r['repaired'] or r['other']), bool(tv and any(tv))
     if not (games or seen):
         print(f'NOTHING NEW: data already runs through {last}')
         return

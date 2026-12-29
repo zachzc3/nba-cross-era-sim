@@ -84,7 +84,7 @@ python -I scripts/build.py raw .
 - **Points rating**: per season and league, a ridge fit of every team's points scored and allowed, adjusted for opponent and home court, margins capped at 40. Offense and defense are points per game better than an average team that season.
 - **Simulation**: the Elo spread is the Elo gap × 0.035 points (1 point ≈ 28 Elo), fitted to all games since the 1976 merger; the blend averages it with the points-rating spread. Margins are drawn from a normal curve with the residual spread of real results since 1976 (12.2 points); a tied game goes to overtime.
 
-**Caveat:** every rating measures a team against its own league that season, so comparing eras assumes the average team stayed equally good. 2026–27 data runs through games of December 23, 2026.
+**Caveat:** every rating measures a team against its own league that season, so comparing eras assumes the average team stayed equally good. 2026–27 data runs through games of December 28, 2026.
 
 ## Next steps
 
